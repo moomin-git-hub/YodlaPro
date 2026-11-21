@@ -148,6 +148,15 @@ export function DeckDetail() {
           <span className="text-sm font-bold opacity-55">{sel ? t('selected', { n: shown.filter((r) => sel.has(r.card.id)).length }) : `${shown.length} ${t('cards')}`}</span>
           {cards.length > 0 && <Button size="sm" variant="ghost" icon={sel ? <X size={16} /> : <CheckSquare size={16} />} onClick={() => setSel(sel ? null : new Set())}>{sel ? t('cancel') : t('select')}</Button>}
         </div>
+    {sel && sel.size > 0 && (
+      <div className="sticky top-3 z-30 mb-3 flex animate-pop justify-center">
+        <div className="flex flex-wrap justify-center gap-1 rounded-3xl bg-ink-900 p-2 text-white shadow-2xl ring-1 ring-white/15">
+          <Button size="sm" variant="ghost" className="!text-white hover:!bg-white/10" icon={<FolderInput size={16} />} onClick={() => setMoveOpen(true)}>{t('move')}</Button>
+          <Button size="sm" variant="ghost" className="!text-white hover:!bg-white/10" icon={<RotateCcw size={16} />} onClick={async () => { if (await confirmDialog(`${t('resetProgress')} (${ids.length})?`, { ok: t('resetProgress'), cancel: t('cancel') })) { resetProgress(ids); setSel(null); toast(t('saved')); } }}>{t('resetProgress')}</Button>
+          <Button size="sm" variant="danger" icon={<Trash2 size={16} />} onClick={async () => { if (await confirmDialog(t('confirmDeleteCards', { n: ids.length }), { danger: true, ok: t('delete'), cancel: t('cancel') })) { deleteCards(ids); setSel(null); toast(t('deleted')); } }}>{t('delete')}</Button>
+        </div>
+      </div>
+    )}
 
         {cards.length === 0 ? (
           <Empty icon={<Inbox size={28} />} title={t('emptyDeck')} sub={t('emptyDeckSub')} action={<Button icon={<Plus size={18} />} onClick={() => nav(`/card/new?deck=${deck.id}`)}>{t('addCard')}</Button>} />
@@ -157,16 +166,6 @@ export function DeckDetail() {
           </ul>
         )}
       </section>
-
-      {sel && sel.size > 0 && (
-        <div className="fixed inset-x-0 bottom-20 z-40 mx-auto flex max-w-md animate-pop justify-center gap-2 px-4 lg:bottom-6">
-          <div className="flex flex-wrap justify-center gap-1 rounded-3xl bg-ink-900 p-2 text-white shadow-2xl ring-1 ring-white/15">
-            <Button size="sm" variant="ghost" className="!text-white hover:!bg-white/10" icon={<FolderInput size={16} />} onClick={() => setMoveOpen(true)}>{t('move')}</Button>
-            <Button size="sm" variant="ghost" className="!text-white hover:!bg-white/10" icon={<RotateCcw size={16} />} onClick={async () => { if (await confirmDialog(`${t('resetProgress')} (${ids.length})?`, { ok: t('resetProgress'), cancel: t('cancel') })) { resetProgress(ids); setSel(null); toast(t('saved')); } }}>{t('resetProgress')}</Button>
-            <Button size="sm" variant="danger" icon={<Trash2 size={16} />} onClick={async () => { if (await confirmDialog(t('confirmDeleteCards', { n: ids.length }), { danger: true, ok: t('delete'), cancel: t('cancel') })) { deleteCards(ids); setSel(null); toast(t('deleted')); } }}>{t('delete')}</Button>
-          </div>
-        </div>
-      )}
 
       <CardViewSheet card={viewCard} onClose={() => setViewCard(null)} />
       <AlgorithmSheet deck={deck} open={algoOpen} onClose={() => setAlgoOpen(false)} />
