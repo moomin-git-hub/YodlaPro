@@ -234,11 +234,11 @@ class Repo(val ctx: Context, val db: YodlaDb = YodlaDb.create(ctx)) {
     /** Swap question and answer (basic cards only). */
     suspend fun reverseCards(ids: List<String>) = updateCards(ids) { if (it.type == CardType.BASIC && it.back.isNotBlank()) it.copy(front = it.back, back = it.front) else it }
 
-    fun duplicateOf(deckId: String, front: String, exceptNote: String?): Card? {
-        val norm = front.trim().lowercase()
-        if (norm.isEmpty()) return null
-        val plain = htmlToPlain(norm)
-        return data.value.cards.firstOrNull { it.deckId == deckId && it.noteId != exceptNote && htmlToPlain(it.front.trim().lowercase()) == plain }
+    /** An existing card in any deck whose question equals [front] (HTML, cloze markup, case and punctuation ignored). */
+    fun duplicateOf(front: String, exceptNote: String?): Card? {
+        val k = normQ(front)
+        if (k.isEmpty()) return null
+        return data.value.cards.firstOrNull { it.type != CardType.REVERSE && it.noteId != exceptNote && normQ(it.front) == k }
     }
 
     // ---------------- reviewing ----------------

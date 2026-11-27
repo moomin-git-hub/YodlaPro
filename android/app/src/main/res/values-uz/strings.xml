@@ -451,4 +451,7 @@
     <string name="claudeCopied">Havola nusxalandi</string>
     <string name="claudeHow">Claude: Settings → Connectors → Add custom connector → birinchi havolani qo‘ying.\nChatGPT: Settings → Apps → Advanced → Developer mode → Create → birinchi havola, autentifikatsiya “None”. Yoki o‘z GPT’ingizda: Actions → Import from URL → ikkinchi havola, autentifikatsiya “None”.\nGemini: Gemini CLI (~/.gemini/settings.json → mcpServers → \"httpUrl\": birinchi havola) yoki Gemini ilovasi → Settings → Connected apps → Custom app.\nKeyin shunchaki yozing: “bu so‘zlarni Yodla’dagi deckimga qo‘sh”. Havolalarni hech kimga bermang — ular bilan kartalaringizni o‘zgartirish mumkin.</string>
     <string name="claudeNewWarn">Eski havola ishlamay qoladi. Davom etaymi?</string>
+    <string name="duplicateIn">«%1$s» deckida allaqachon bor — bu so‘z Yodla’da mavjud.</string>
+    <string name="duplicateAsk">«%1$s» allaqachon «%2$s» deckida bor. Yana qo‘shaymi?</string>
+    <string name="addAnyway">Baribir qo‘shish</string>
 </resources>

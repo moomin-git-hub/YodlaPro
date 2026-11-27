@@ -185,6 +185,9 @@ await msg('grape2 - uzum2 - Nice grapes. +r'); assert.equal(await revCnt('grape2
 await msg('/qoshish'); await cb('wzr'); await msg('plum'); await msg('olxo\'ri'); await cb('wzs'); await cb('wzs'); assert.equal(await revCnt('plum'), 1);
 await msg('/teskari'); await msg('fig - anjir'); assert.equal(await revCnt('fig'), 1); await msg('/teskari');
 console.log('✓ reverse: +r flag, wizard toggle, /teskari');
+await msg('Fig - anjir'); assert.match(last('sendMessage').text, /allaqachon/);
+await msg('fig - anjir\nzebra - zebra'); assert.match(last('sendMessage').text, /1 ta karta[\s\S]*allaqachon bor[\s\S]*fig/);
+console.log('✓ duplicates are not added twice');
 
 await msg('pen - ruchka\nmisol: Give me a pen.\nizoh: yozish quroli\ncup - piyola');
 const pen = await cardOf('pen'), cup = await cardOf('cup');

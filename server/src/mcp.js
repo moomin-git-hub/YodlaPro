@@ -12,8 +12,9 @@ import { requireAuth } from './auth.js';
 import { rateLimit, wrap } from './util.js';
 import {
   deckList, deckTree, deckCards, createDeck, addCards, setReverse, deleteNotes, editNote, searchCards, nextCard, review, dueCount,
-  todayData, reportData, updateSettings, settingsOf, labels, presetFor, isUuid, toCard,
+  todayData, reportData, updateSettings, settingsOf, labels, presetFor, isUuid, toCard, splitDuplicates,
 } from './cards.js';
+import { importImage } from './files.js';
 
 const PUBLIC_URL = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || 'https://yodla.onrender.com').replace(/\/$/, '');
 const hash = (token) => createHash('sha256').update(String(token)).digest('hex');
@@ -31,7 +32,7 @@ const plain = (h) => String(h ?? '').replace(/<br\s*\/?>|<\/(p|div|li|h\d)>/gi, 
 const out = (data) => ({ content: [{ type: 'text', text: JSON.stringify(data, null, 1) }] });
 const fail = (message) => ({ content: [{ type: 'text', text: message }], isError: true });
 const cardOut = (c, deckTitle) => ({
-  id: c.id, deck: deckTitle ?? c.deckTitle, question: plain(c.front), answer: plain(c.back), example: plain(c.example), explanation: plain(c.explanation),
+  id: c.id, deck: deckTitle ?? c.deckTitle, question: plain(c.front), answer: plain(c.back), example: plain(c.example), explanation: plain(c.explanation), image: c.image || undefined,
   type: c.cardType ?? 'basic', status: c.frozen ? 'frozen' : c.status, next_review: c.status === 'new' ? null : new Date(c.due).toISOString(),
 });
 const CardIn = z.object({
@@ -40,7 +41,19 @@ const CardIn = z.object({
   example: z.string().max(2000).optional().describe('Optional example sentence using the word.'),
   explanation: z.string().max(4000).optional().describe('Optional explanation: meaning nuance, usage, grammar or a mnemonic.'),
   reverse: z.boolean().optional().describe('Also create the reverse card (answer → question), for vocabulary. Not for cloze cards.'),
+  image_url: z.string().max(200_000).optional().describe('Optional picture for the card: a direct http(s) link to a JPEG/PNG/WebP/GIF image (e.g. from an image search) or a data:image/...;base64 URL. Yodla downloads and stores it.'),
 });
+/** Downloads card images; a failed image does not stop the card, its error is reported instead. */
+async function withImages(userId, cards) {
+  const errors = [];
+  const outCards = [];
+  for (const c of cards) {
+    let image = '';
+    if (c.image_url) try { image = await importImage(userId, c.image_url, PUBLIC_URL); } catch (e) { errors.push({ question: c.question, image_error: e.message }); }
+    outCards.push({ ...c, image });
+  }
+  return { cards: outCards, errors };
+}
 
 /** Finds a deck by id or (case-insensitive) title; creates it when `create` is set. */
 async function resolveDeck(userId, deck, create) {
@@ -68,6 +81,7 @@ function buildServer(userId, reg) {
         + 'list_decks to find deck names, search_cards / get_deck_cards to look things up, update_card / delete_cards to change them, '
         + 'get_due_cards + review_card to quiz the user (show the question, wait for their answer, then rate 1=Again 2=Hard 3=Good 4=Easy), '
         + 'reverse=true on add_cards / update_card adds the reverse card (answer → question) when the user wants it, '
+        + 'image_url on add_cards / update_card attaches a picture (direct image link); add_cards skips words that already exist (skipped_duplicates), so tell the user which ones were already there, '
         + 'and get_stats for progress. Changes appear in the Yodla apps after their next sync.',
     },
   );
@@ -97,18 +111,25 @@ function buildServer(userId, reg) {
 
   server.registerTool('add_cards', {
     title: 'Add cards', description: 'Adds one or more flashcards to a deck. The deck is matched by id or title; a missing deck is created. '
-      + 'Without a deck the cards go to a deck called "Claude".',
+      + 'Without a deck the cards go to a deck called "Claude". Cards whose question already exists in any of the user\'s decks are skipped '
+      + '(listed in skipped_duplicates) unless allow_duplicates is true. Each card may have an image_url picture.',
     inputSchema: {
       deck: z.string().max(100).optional().describe('Deck id or title, e.g. "4000 Essential Words".'),
       cards: z.array(CardIn).min(1).max(200),
       reverse: z.boolean().optional().describe('Make reverse cards (answer → question) for all cards that do not say otherwise.'),
+      allow_duplicates: z.boolean().optional().describe('Add cards even if the same question already exists. Default false.'),
     },
-  }, async ({ deck, cards, reverse }) => {
+  }, async ({ deck, cards, reverse, allow_duplicates }) => {
     const bad = cards.find((c) => !c.answer?.trim() && !/\{\{c\d+::/.test(c.question));
     if (bad) return fail(`Card "${bad.question}" needs an answer (only cloze cards may leave it empty).`);
+    const mapped = cards.map((c) => ({ ...c, front: c.question }));
+    const { fresh, dups } = allow_duplicates ? { fresh: mapped, dups: [] } : await splitDuplicates(userId, mapped);
+    const skipped_duplicates = dups.map((x) => ({ question: x.card.question, existing_card_id: x.existing.id ?? undefined, deck: x.existing.deck ?? '(same request)' }));
+    if (!fresh.length) return out({ added: 0, skipped_duplicates, note: 'All of these words are already in Yodla. Use update_card to change them, or allow_duplicates=true.' });
     const d = await resolveDeck(userId, deck, true);
-    const ids = await addCards(userId, d.id, cards.map((c) => ({ front: c.question, back: c.answer ?? '', example: c.example ?? '', explanation: c.explanation ?? '', reverse: c.reverse ?? reverse ?? false })));
-    return out({ added: cards.length, card_ids: ids, deck: { id: d.id, title: d.title } });
+    const { cards: ready, errors } = await withImages(userId, fresh);
+    const ids = await addCards(userId, d.id, ready.map((c) => ({ front: c.question, back: c.answer ?? '', example: c.example ?? '', explanation: c.explanation ?? '', image: c.image, reverse: c.reverse ?? reverse ?? false })));
+    return out({ added: fresh.length, card_ids: ids, deck: { id: d.id, title: d.title }, ...(skipped_duplicates.length ? { skipped_duplicates } : {}), ...(errors.length ? { image_errors: errors } : {}) });
   });
 
   server.registerTool('search_cards', {
@@ -127,14 +148,17 @@ function buildServer(userId, reg) {
   });
 
   server.registerTool('update_card', {
-    title: 'Edit card', description: 'Changes the question, answer, example or explanation of a card (and its reverse/cloze siblings).',
+    title: 'Edit card', description: 'Changes the question, answer, example, explanation or picture of a card (and its reverse/cloze siblings).',
     inputSchema: {
       card_id: z.string().uuid(), question: z.string().min(1).max(2000).optional(), answer: z.string().max(4000).optional(),
       example: z.string().max(2000).optional(), explanation: z.string().max(4000).optional(),
       reverse: z.boolean().optional().describe('true = add the reverse card (answer → question), false = remove it. Basic cards only.'),
+      image_url: z.string().max(200_000).optional().describe('New picture: direct http(s) image link or data:image URL. Empty string removes the picture.'),
     },
-  }, async ({ card_id, question, answer, example, explanation, reverse }) => {
-    const n = await editNote(userId, card_id, { front: question, back: answer, example, explanation });
+  }, async ({ card_id, question, answer, example, explanation, reverse, image_url }) => {
+    let image;
+    if (image_url !== undefined) try { image = image_url.trim() ? await importImage(userId, image_url, PUBLIC_URL) : ''; } catch (e) { return fail(`Image: ${e.message}`); }
+    const n = await editNote(userId, card_id, { front: question, back: answer, example, explanation, image });
     let rv;
     if (reverse !== undefined) { rv = await setReverse(userId, card_id, reverse); if (rv === null) return fail('Reverse is only possible for basic cards.'); }
     return n || rv !== undefined ? out({ updated: n, reverse: rv }) : fail('Card not found (or nothing to change).');

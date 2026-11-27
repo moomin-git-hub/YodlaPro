@@ -61,3 +61,51 @@ fileServe.get('/files/:id', async (req, res) => {
   res.set('Cache-Control', 'public, max-age=3600');
   res.redirect(302, url);
 });
+
+// ---------- images from a URL (used by the Claude / ChatGPT connector) ----------
+const isPrivateIp = (ip) => /^(10\.|127\.|0\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/.test(ip)
+  || /^(::1$|::$|f[cd]|fe[89ab]|::ffff:(10\.|127\.|192\.168\.|169\.254\.))/i.test(ip);
+async function assertPublicHost(host) {
+  const { lookup } = await import('node:dns/promises');
+  const addrs = await lookup(host.replace(/^\[|\]$/g, ''), { all: true });
+  if (!addrs.length || addrs.some((a) => isPrivateIp(a.address))) throw new Error('Image host is not allowed');
+}
+const sniff = (b) => (b[0] === 0xff && b[1] === 0xd8 ? 'image/jpeg' : b[0] === 0x89 && b[1] === 0x50 ? 'image/png'
+  : b.slice(0, 4).toString() === 'GIF8' ? 'image/gif' : b.slice(0, 4).toString() === 'RIFF' && b.slice(8, 12).toString() === 'WEBP' ? 'image/webp' : '');
+
+/** Downloads an image (http(s) URL or data: URL), stores it in object storage and returns a stable Yodla URL.
+ *  Without object storage the original http(s) URL is kept. */
+export async function importImage(userId, src, base) {
+  const s = String(src ?? '').trim();
+  if (!s) return '';
+  let buf;
+  const m = /^data:(image\/[a-z+]+);base64,([A-Za-z0-9+/=\s]+)$/i.exec(s);
+  if (m) buf = Buffer.from(m[2], 'base64');
+  else {
+    let url;
+    try { url = new URL(s); } catch { throw new Error('image_url is not a valid URL'); }
+    if (!/^https?:$/.test(url.protocol)) throw new Error('image_url must be http(s)');
+    if (!storageEnabled) return url.href;
+    let res;
+    for (let hop = 0; hop < 4; hop++) {
+      await assertPublicHost(url.hostname);
+      res = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(15_000), headers: { 'user-agent': 'Mozilla/5.0 (compatible; YodlaBot/1.0)', accept: 'image/*' } });
+      if (res.status >= 300 && res.status < 400 && res.headers.get('location')) { url = new URL(res.headers.get('location'), url); continue; }
+      break;
+    }
+    if (!res?.ok) throw new Error(`Could not download the image (HTTP ${res?.status ?? '?'})`);
+    if (+(res.headers.get('content-length') ?? 0) > MAX_IMAGE) throw new Error('Image is larger than 5 MB');
+    const chunks = []; let n = 0;
+    for await (const ch of res.body) { n += ch.length; if (n > MAX_IMAGE) throw new Error('Image is larger than 5 MB'); chunks.push(ch); }
+    buf = Buffer.concat(chunks);
+  }
+  if (buf.length > MAX_IMAGE) throw new Error('Image is larger than 5 MB');
+  const mime = sniff(buf);
+  if (!mime) throw new Error('The link is not a JPEG, PNG, WebP or GIF image');
+  if (!storageEnabled) throw new Error('Image storage is not configured');
+  const id = crypto.randomUUID();
+  const key = `users/${userId}/images/${id}.${IMAGE_TYPES[mime]}`;
+  await putObject(key, buf, mime);
+  await q('insert into files (id, user_id, key, kind, mime, size) values ($1,$2,$3,$4,$5,$6)', [id, userId, key, 'image', mime, buf.length]);
+  return `${base}/api/files/${id}`;
+}

@@ -28,6 +28,28 @@ r = await call('list_decks'); assert.ok(r.data.some((d) => d.title === 'IELTS wo
 r = await call('search_cards', { query: 'sinchkov' }); assert.equal(r.data[0].example, 'She is meticulous about details.');
 const id = r.data[0].id;
 r = await call('update_card', { card_id: id, answer: 'puxta, sinchkov' }); assert.equal(r.data.updated, 1);
+// duplicates are skipped (any deck, case / punctuation / HTML ignored), also inside one request
+r = await call('add_cards', { deck: 'Other', cards: [{ question: '<b>Meticulous</b>!', answer: 'x' }, { question: 'novel', answer: 'roman' }, { question: 'Novel', answer: 'yangi' }] });
+assert.equal(r.data.added, 1); assert.equal(r.data.skipped_duplicates.length, 2);
+assert.equal(r.data.skipped_duplicates[0].deck, 'IELTS words'); assert.equal(r.data.skipped_duplicates[1].deck, '(same request)');
+r = await call('add_cards', { cards: [{ question: 'book', answer: 'kitob' }] }); assert.equal(r.data.added, 0);
+r = await call('add_cards', { cards: [{ question: 'book', answer: 'kitob' }], allow_duplicates: true }); assert.equal(r.data.added, 1);
+console.log('✓ duplicates skipped (allow_duplicates overrides)');
+// images: data URL is stored in object storage and served by /api/files/:id
+const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+r = await call('add_cards', { cards: [{ question: 'apple', answer: 'olma', image_url: png, reverse: true }] });
+assert.equal(r.data.added, 1); assert.ok(!r.data.image_errors);
+r = await call('search_cards', { query: 'apple' }); assert.match(r.data[0].image, /\/api\/files\/[0-9a-f-]{36}$/);
+const img = await fetch(r.data[0].image, { redirect: 'manual' }); assert.equal(img.status, 302);
+r = await call('add_cards', { cards: [{ question: 'pear', answer: 'nok', image_url: 'data:image/png;base64,AAAA' }] });
+assert.equal(r.data.added, 1); assert.equal(r.data.image_errors.length, 1);
+r = await call('add_cards', { cards: [{ question: 'plum', answer: 'olxo‘ri', image_url: 'http://127.0.0.1/x.png' }] });
+assert.match(r.data.image_errors[0].image_error, /not allowed/);
+const pid = (await call('search_cards', { query: 'pear' })).data[0].id;
+r = await call('update_card', { card_id: pid, image_url: png }); assert.equal(r.data.updated, 1);
+assert.match((await call('search_cards', { query: 'pear' })).data[0].image, /\/api\/files\//);
+r = await call('update_card', { card_id: pid, image_url: '' }); assert.equal((await call('search_cards', { query: 'pear' })).data[0].image, undefined);
+console.log('✓ image_url on add_cards / update_card (stored, private hosts blocked, bad data reported)');
 r = await call('get_deck_cards', { deck: 'ielts words' }); assert.equal(r.data.total, 2); assert.equal(r.data.cards[0].answer, 'puxta, sinchkov');
 r = await call('get_due_cards', { limit: 5 }); assert.ok(r.data.cards.length >= 2); assert.ok(r.data.cards[0].rating_intervals.good);
 const rv = await call('review_card', { card_id: r.data.cards[0].id, rating: 3 }); assert.equal(rv.data.ok, true); console.log('✓ quiz: due cards + rating → next', rv.data.next_review_in);

@@ -452,4 +452,7 @@
     <string name="claudeCopied">Link copied</string>
     <string name="claudeHow">Claude: Settings → Connectors → Add custom connector → paste the first link.\nChatGPT: Settings → Apps → Advanced → Developer mode → Create → paste the first link, authentication “None”. Or in a custom GPT → Actions → Import from URL → paste the second link, authentication “None”.\nGemini: Gemini CLI (~/.gemini/settings.json → mcpServers → \"httpUrl\": first link) or Gemini app → Settings → Connected apps → Custom app.\nThen just ask: “add these words to my Yodla deck”. Keep the links private — anyone with them can edit your cards.</string>
     <string name="claudeNewWarn">The old link will stop working. Continue?</string>
+    <string name="duplicateIn">Already in «%1$s» — this word is in Yodla.</string>
+    <string name="duplicateAsk">«%1$s» is already in «%2$s». Add it again?</string>
+    <string name="addAnyway">Add anyway</string>
 </resources>

@@ -498,3 +498,16 @@ export function wipeData() {
   ops.push(...state.reviews.map((r) => ({ t: 'del' as const, table: 'review_logs' as const, id: r.id })), ...state.sessions.map((s) => ({ t: 'del' as const, table: 'study_sessions' as const, id: s.id })), ...state.folders.map((f) => ({ t: 'del' as const, table: 'folders' as const, id: f.id })));
   set({ ...empty(), settings: { ...state.settings, onboarded: true } }, ops);
 }
+
+/** Question text normalised for duplicate checks (same rule as the server): no HTML / cloze markup / punctuation, lower case. */
+export const normQ = (s: string) => String(s ?? '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&')
+  .replace(/\{\{c\d+::([\s\S]*?)(?:::[\s\S]*?)?\}\}/g, '$1').toLowerCase().normalize('NFC')
+  .replace(/[\s.,!?;:"'`’‘«»“”()[\]\-–—…]+/g, ' ').trim();
+/** An existing card (in any deck) whose question equals `front`, ignoring the note being edited. */
+export function findDuplicate(front: string, exceptNote?: string | null): { card: Card; deck?: Deck } | null {
+  const k = normQ(front);
+  if (!k) return null;
+  const d = getData();
+  const c = d.cards.find((x) => x.cardType !== 'reverse' && (x.noteId || x.id) !== exceptNote && normQ(x.front) === k);
+  return c ? { card: c, deck: d.decks.find((x) => x.id === c.deckId) } : null;
+}

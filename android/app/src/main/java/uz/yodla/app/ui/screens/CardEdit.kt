@@ -91,7 +91,8 @@ fun CardEditScreen(nav: NavHostController, id: String, deckArg: String?, typeArg
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) { busyImg = true; scope.launch { runCatching { Files.importImage(ctx, uri) }.onSuccess { image = it; if (type == CardType.OCCLUSION) { occ = occ.copy(masks = emptyList()); selMask = null } }.onFailure { toast(ctx.getString(R.string.pdfError)) }; busyImg = false } }
     }
-    val dup = remember(deckId, front.text, type) { if (type == CardType.OCCLUSION) null else repo.duplicateOf(deckId, front.text, card?.noteId) }
+    val dup = remember(front.text, type, d.cards.size) { if (type == CardType.OCCLUSION) null else repo.duplicateOf(front.text, card?.noteId ?: card?.id) }
+    val dupText = dup?.let { stringResource(R.string.duplicateIn, d.deck(it.deckId)?.title.orEmpty()) }
 
     val sDeck = stringResource(R.string.selectDeck); val sReq = stringResource(R.string.required)
     val sCloze = stringResource(R.string.clozeRequired); val sMasks = stringResource(R.string.masksRequired); val sImg = stringResource(R.string.imageRequired)
@@ -105,7 +106,7 @@ fun CardEditScreen(nav: NavHostController, id: String, deckArg: String?, typeArg
         if (field == "back") back = nv else front = nv
     }
 
-    fun save(again: Boolean) {
+    fun save(again: Boolean, force: Boolean = false) {
         val e = mutableMapOf<String, String>()
         if (deckId.isBlank()) e["deck"] = sDeck
         when (type) {
@@ -115,6 +116,10 @@ fun CardEditScreen(nav: NavHostController, id: String, deckArg: String?, typeArg
         }
         errs = e
         if (e.isNotEmpty()) return
+        if (card == null && dup != null && !force) {
+            ask(ctx.getString(R.string.duplicateAsk, htmlToPlain(front.text), d.deck(dup.deckId)?.title.orEmpty()), ctx.getString(R.string.addAnyway), false) { save(again, true) }
+            return
+        }
         ctx.getSharedPreferences("ui", 0).edit().putString("lastDeck", deckId).apply()
         val base = ((card?.let { c -> repo.noteOf(c).firstOrNull { it.type == CardType.BASIC } ?: c }) ?: repo.blankCard(deckId, noteId)).copy(
             deckId = deckId, noteId = noteId, type = type, front = front.text, back = back.text, example = example, explanation = explanation, image = image,
@@ -183,7 +188,7 @@ fun CardEditScreen(nav: NavHostController, id: String, deckArg: String?, typeArg
                 Text(stringResource(R.string.front), style = MaterialTheme.typography.labelLarge)
                 RichEditor(front.text, { front = TextFieldValue(it); errs = errs - "front" }, stringResource(R.string.frontPh), big = true, error = errs["front"] != null, state = frontEd, onAi = aiFor("front"))
                 errs["front"]?.let { Text(it, color = Rose, style = MaterialTheme.typography.bodySmall) }
-                if (dup != null) Notice(stringResource(R.string.duplicateWarning), Amber)
+                if (dupText != null) Notice(dupText, Amber)
                 Text(stringResource(R.string.back), style = MaterialTheme.typography.labelLarge)
                 RichEditor(back.text, { back = TextFieldValue(it); errs = errs - "back" }, stringResource(R.string.backPh), error = errs["back"] != null, state = backEd, onAi = aiFor("back"))
                 errs["back"]?.let { Text(it, color = Rose, style = MaterialTheme.typography.bodySmall) }
@@ -210,7 +215,7 @@ fun CardEditScreen(nav: NavHostController, id: String, deckArg: String?, typeArg
                     placeholder = { Text(stringResource(if (type == CardType.CLOZE) R.string.clozePh else R.string.frontPh)) }, shape = RoundedCornerShape(16.dp),
                     supportingText = { Text(errs["front"] ?: if (type == CardType.CLOZE) stringResource(R.string.clozeHelp, Cloze.indices(front.text).size) else "") },
                     textStyle = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
-                if (dup != null) Notice(stringResource(R.string.duplicateWarning), Amber)
+                if (dupText != null) Notice(dupText, Amber)
                 if (type != CardType.CLOZE) FormatBar(canSwitch, canSwitch, onCloze = { makeBlank() }, onOcc = { type = CardType.OCCLUSION; errs = emptyMap() }) { b, a, p -> insert("back", b, a, p) }
                 OutlinedTextField(back, { back = it }, Modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) focus = "back" },
                     label = { Text(stringResource(if (type == CardType.CLOZE) R.string.backExtra else R.string.back)) }, minLines = if (type == CardType.CLOZE) 2 else 3, isError = errs["back"] != null,
@@ -268,8 +273,9 @@ fun CardEditScreen(nav: NavHostController, id: String, deckArg: String?, typeArg
                 }, icon = Icons.Rounded.Delete, color = Rose)
                 PrimaryButton(stringResource(R.string.save), { save(false) }, Modifier.weight(1f))
             } else {
-                SecondaryButton(stringResource(R.string.saveAndAdd), { save(true) }, Modifier.weight(1f))
-                PrimaryButton(stringResource(R.string.save), { save(false) }, Modifier.weight(1f))
+                // new cards: Save keeps the screen open for the next card; Done goes back
+                SecondaryButton(stringResource(R.string.done), { nav.popBackStack() }, Modifier.weight(1f))
+                PrimaryButton(stringResource(R.string.save), { save(true) }, Modifier.weight(1f))
             }
         }
         Spacer(Modifier.height(24.dp))

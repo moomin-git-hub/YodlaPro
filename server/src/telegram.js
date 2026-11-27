@@ -6,7 +6,7 @@ import { q } from './db.js';
 import { requireAuth, signToken, publicUser } from './auth.js';
 import { wrap } from './util.js';
 import { nextCard, dueCount, labels, review, targetDeck, addCards, setReverse, hasReverse, deleteCards, streaks, startOfDay, DAY, toCard, presetFor, settingsOf, reportData,
-  deckList, deckTree, deckCards, createDeck, deleteDeck, deleteNotes, editNote, flagNote, resetCards, searchCards, todayData, updateSettings, isUuid } from './cards.js';
+  deckList, deckTree, deckCards, createDeck, deleteDeck, deleteNotes, editNote, flagNote, resetCards, searchCards, todayData, updateSettings, isUuid, splitDuplicates } from './cards.js';
 import { buildReport } from './reports.js';
 import { callAI, buildPrompt, parseCards, aiConfigured } from './ai.js';
 
@@ -30,7 +30,7 @@ const T = {
     wait: (m) => `⏳ Keyingi karta ${m} daqiqadan keyin qaytadi. Shu orada dam oling!`,
     done: (n, c) => `🏁 Seans tugadi: <b>${n}</b> ta karta, <b>${c}</b> tasi to'g'ri.`,
     miniDone: (n, c) => `⚡ Mini-test tugadi: ${c}/${n} to'g'ri.`,
-    added: (n, d) => `✅ ${n} ta karta <b>«${d}»</b> deckiga qo'shildi.`, undo: '↩ Bekor qilish', undone: '↩ Bekor qilindi.',
+    added: (n, d) => `✅ ${n} ta karta <b>«${d}»</b> deckiga qo'shildi.`, dups: (l) => `⚠️ Bular allaqachon bor, qo'shilmadi: ${l}`, allDup: (l) => `⚠️ Bu so'z(lar) allaqachon Yodla'da bor: ${l}`, undo: '↩ Bekor qilish', undone: '↩ Bekor qilindi.',
     aiThinking: '🤖 AI kartalar tayyorlayapti…', aiPreview: (n) => `🤖 ${n} ta karta tayyor. Qo'shaymi?`, addOk: '✅ Qo‘shish', addNo: '❌ Kerak emas', cancelled: 'Bekor qilindi.',
     aiOff: 'AI serverda yoqilmagan. So‘zni <code>apple - olma</code> ko‘rinishida yozing.', aiFail: (e) => `AI xatosi: ${e}`, aiBusy: 'AI hozir juda band. Bir daqiqadan keyin qayta urinib ko‘ring.',
     reportPick: '📊 Qaysi hisobot kerak?', pdf: '📄 PDF hisobot', xlsx: '📗 Excel (barcha kartalar)', docx: '📝 Word (qiyin so‘zlar)', week: '7 kun', month: '30 kun', preparing: '⏳ Tayyorlanyapti…',
@@ -55,7 +55,7 @@ const T = {
     wait: (m) => `⏳ The next card comes back in ${m} min. Take a short break!`,
     done: (n, c) => `🏁 Session finished: <b>${n}</b> cards, <b>${c}</b> correct.`,
     miniDone: (n, c) => `⚡ Mini test done: ${c}/${n} correct.`,
-    added: (n, d) => `✅ ${n} card(s) added to <b>«${d}»</b>.`, undo: '↩ Undo', undone: '↩ Undone.',
+    added: (n, d) => `✅ ${n} card(s) added to <b>«${d}»</b>.`, dups: (l) => `⚠️ Already there, skipped: ${l}`, allDup: (l) => `⚠️ Already in Yodla: ${l}`, undo: '↩ Undo', undone: '↩ Undone.',
     aiThinking: '🤖 AI is making cards…', aiPreview: (n) => `🤖 ${n} card(s) ready. Add them?`, addOk: '✅ Add', addNo: '❌ No', cancelled: 'Cancelled.',
     aiOff: 'AI is not enabled on the server. Type the word as <code>apple - olma</code>.', aiFail: (e) => `AI error: ${e}`, aiBusy: 'AI is very busy right now. Please try again in a minute.',
     reportPick: '📊 Which report?', pdf: '📄 PDF report', xlsx: '📗 Excel (all cards)', docx: '📝 Word (hard words)', week: '7 days', month: '30 days', preparing: '⏳ Preparing…',
@@ -80,7 +80,7 @@ const T = {
     wait: (m) => `⏳ Следующая карточка вернётся через ${m} мин. Отдохните!`,
     done: (n, c) => `🏁 Сессия завершена: <b>${n}</b> карточек, <b>${c}</b> верно.`,
     miniDone: (n, c) => `⚡ Мини-тест: ${c}/${n} верно.`,
-    added: (n, d) => `✅ Добавлено карточек: ${n} в <b>«${d}»</b>.`, undo: '↩ Отменить', undone: '↩ Отменено.',
+    added: (n, d) => `✅ Добавлено карточек: ${n} в <b>«${d}»</b>.`, dups: (l) => `⚠️ Уже есть, пропущены: ${l}`, allDup: (l) => `⚠️ Уже есть в Yodla: ${l}`, undo: '↩ Отменить', undone: '↩ Отменено.',
     aiThinking: '🤖 ИИ делает карточки…', aiPreview: (n) => `🤖 Готово карточек: ${n}. Добавить?`, addOk: '✅ Добавить', addNo: '❌ Не надо', cancelled: 'Отменено.',
     aiOff: 'ИИ не включён на сервере. Напишите слово как <code>apple - яблоко</code>.', aiFail: (e) => `Ошибка ИИ: ${e}`, aiBusy: 'ИИ сейчас перегружен. Попробуйте через минуту.',
     reportPick: '📊 Какой отчёт нужен?', pdf: '📄 Отчёт PDF', xlsx: '📗 Excel (все карточки)', docx: '📝 Word (трудные слова)', week: '7 дней', month: '30 дней', preparing: '⏳ Готовлю…',
@@ -311,18 +311,21 @@ async function tts(link, chatId, cardId) {
 }
 
 // ---------------- adding cards ----------------
+const dupList = (dups) => dups.slice(0, 10).map((x) => `<b>${esc(x.card.front)}</b>${x.existing.deck ? ` (${esc(x.existing.deck)})` : ''}`).join(', ') + (dups.length > 10 ? ` +${dups.length - 10}` : '');
 const withRev = (link, cards) => cards.map((c) => ({ ...c, reverse: c.reverse ?? !!link.prefs.reverse }));
 const PAIR = /^\s*(.+?)\s+[-–—=]\s+(.+?)\s*$/;
 async function addFromText(link, t, chatId, text) {
   const { cards, other } = parsePairs(text);
   if (cards.length && cards.length >= (cards.length + other) * 0.6) {
+    const { fresh, dups } = await splitDuplicates(link.user_id, cards);
+    if (!fresh.length) return send(chatId, t.allDup(dupList(dups)));
     const deck = await targetDeck(link.user_id, link.prefs.deckId);
-    const ids = await addCards(link.user_id, deck.id, withRev(link, cards));
+    const ids = await addCards(link.user_id, deck.id, withRev(link, fresh));
     await setState(link.user_id, { lastAdded: ids });
-    const list = cards.slice(0, 15).map((c) => `• <b>${esc(c.front)}</b> — ${esc(c.back)}${c.example ? `\n   <i>${esc(c.example)}</i>` : ''}${c.explanation ? `\n   💡 ${esc(c.explanation)}` : ''}`).join('\n');
+    const list = fresh.slice(0, 15).map((c) => `• <b>${esc(c.front)}</b> — ${esc(c.back)}${c.example ? `\n   <i>${esc(c.example)}</i>` : ''}${c.explanation ? `\n   💡 ${esc(c.explanation)}` : ''}`).join('\n');
     const rows = [[{ text: t.undo, callback_data: 'undo' }, { text: t.study(0), callback_data: 'st' }]];
-    if (cards.some((c) => !c.example || !c.explanation) && aiConfigured()) rows.unshift([{ text: t.enrich, callback_data: 'enrich' }]);
-    return send(chatId, `${t.added(ids.length, esc(deck.title))}\n\n${list}`.slice(0, 4000), kb(rows));
+    if (fresh.some((c) => !c.example || !c.explanation) && aiConfigured()) rows.unshift([{ text: t.enrich, callback_data: 'enrich' }]);
+    return send(chatId, `${t.added(ids.length, esc(deck.title))}${dups.length ? `\n${t.dups(dupList(dups))}` : ''}\n\n${list}`.slice(0, 4000), kb(rows));
   }
   return aiCards(link, t, chatId, { text });
 }
@@ -523,6 +526,8 @@ async function wizardInput(link, t, chatId, input, value) {
 }
 async function wizardSave(link, t, chatId, deckId, card, msg) {
   await setInput(link.user_id, null);
+  const { dups } = await splitDuplicates(link.user_id, [card]);
+  if (dups.length) return send(chatId, t.allDup(dupList(dups)), kb([[{ text: t.addMore, callback_data: `wz:${deckId ?? ''}` }]]));
   const deck = await targetDeck(link.user_id, deckId);
   const ids = await addCards(link.user_id, deck.id, withRev(link, [card]));
   await setState(link.user_id, { lastAdded: ids });
@@ -844,10 +849,12 @@ async function onCallback(cb) {
     const cards = link.state?.pending ?? [];
     await setState(link.user_id, { pending: null });
     if (a !== 'ok' || !cards.length) return tg('editMessageText', { chat_id: chatId, message_id: cb.message.message_id, text: t.cancelled });
+    const { fresh, dups } = await splitDuplicates(link.user_id, cards);
+    if (!fresh.length) return tg('editMessageText', { chat_id: chatId, message_id: cb.message.message_id, text: t.allDup(dupList(dups)), parse_mode: 'HTML' });
     const deck = await targetDeck(link.user_id, link.prefs.deckId);
-    const ids = await addCards(link.user_id, deck.id, withRev(link, cards));
+    const ids = await addCards(link.user_id, deck.id, withRev(link, fresh));
     await setState(link.user_id, { lastAdded: ids });
-    return tg('editMessageText', { chat_id: chatId, message_id: cb.message.message_id, text: t.added(ids.length, esc(deck.title)), parse_mode: 'HTML', ...kb([[{ text: t.undo, callback_data: 'undo' }, { text: t.study(0), callback_data: 'st' }]]) });
+    return tg('editMessageText', { chat_id: chatId, message_id: cb.message.message_id, text: t.added(ids.length, esc(deck.title)) + (dups.length ? `\n${t.dups(dupList(dups))}` : ''), parse_mode: 'HTML', ...kb([[{ text: t.undo, callback_data: 'undo' }, { text: t.study(0), callback_data: 'st' }]]) });
   }
   if (k === 'rep') { const w = await send(chatId, t.preparing); await sendReport(link, t, chatId, a, b); return tg('deleteMessage', { chat_id: chatId, message_id: w.message_id }).catch(() => {}); }
   if (k === 'lb') { await setPrefs(link.user_id, { leaderboard: a === 'on' }); return ranking({ ...link, prefs: { ...link.prefs, leaderboard: a === 'on' } }, t, chatId); }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Bold, Italic, Underline, Strikethrough, Heading, List, ListOrdered, Subscript, Superscript, Sigma, Code, Link2, ImagePlus, Highlighter, Baseline, Sparkles, Code2, Eraser, Undo2, Redo2, Brackets, ScanSearch } from 'lucide-react';
-import { sanitize, isHtml, toDisplayHtml, clozeIndices } from '../lib/rich';
+import { sanitize, isHtml, toDisplayHtml, clozeIndices, cleanPaste } from '../lib/rich';
 import { compressImage, cx } from '../lib/util';
 import { storeImage } from '../lib/api';
 import { useT } from '../lib/i18n';
@@ -65,8 +65,10 @@ export function RichEditor({ value, onChange, placeholder, minHeight = 120, erro
   const [on, setOn] = useState<Record<string, boolean>>({});
   const root = useRef<HTMLDivElement>(null);
   // keep the last selection inside the editor (toolbar buttons / popups need it) and light up the active formats
+  const refresh = useRef<() => void>(() => {});
+  const [focused, setFocused] = useState(false);
   useEffect(() => {
-    const h = () => {
+    const h = refresh.current = () => {
       const sel = getSelection();
       if (!sel || !sel.rangeCount || !ref.current?.contains(sel.anchorNode)) return;
       saved.current = sel.getRangeAt(0).cloneRange();
@@ -107,7 +109,7 @@ export function RichEditor({ value, onChange, placeholder, minHeight = 120, erro
       const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n: Node | null, left = at;
       while ((n = w.nextNode())) { const len = n.textContent?.length ?? 0; if (left <= len) { const r = document.createRange(); r.setStart(n, left); r.collapse(true); const s = getSelection(); s?.removeAllRanges(); s?.addRange(r); break; } left -= len; }
     }
-    emit(); keepSel();
+    emit(); keepSel(); refresh.current();
   };
   const insertHtml = (html: string) => { restoreSel(); document.execCommand('insertHTML', false, html); emit(); keepSel(); };
   const addImage = async (f: File) => {
@@ -134,7 +136,7 @@ export function RichEditor({ value, onChange, placeholder, minHeight = 120, erro
   };
 
   return (
-    <div ref={root} className={cx('relative overflow-visible rounded-2xl border bg-white transition focus-within:border-brand-400 focus-within:ring-4 focus-within:ring-brand-500/15 dark:bg-ink-900', error ? 'border-rose-400' : 'border-ink-200 dark:border-white/10')}>
+    <div ref={root} onFocus={() => setFocused(true)} onBlur={(e) => { if (!root.current?.contains(e.relatedTarget as Node)) setFocused(false); }} className={cx('relative overflow-visible rounded-2xl border bg-white transition focus-within:border-brand-400 focus-within:ring-4 focus-within:ring-brand-500/15 dark:bg-ink-900', error ? 'border-rose-400' : 'border-ink-200 dark:border-white/10')}>
       {source ? (
         <textarea className="block w-full resize-y rounded-t-2xl bg-transparent px-4 py-3 font-mono text-sm outline-none" style={{ minHeight }} value={value} onChange={(e) => { last.current = ''; onChange(e.target.value); }} />
       ) : (
@@ -148,7 +150,7 @@ export function RichEditor({ value, onChange, placeholder, minHeight = 120, erro
           data-placeholder={placeholder}
           className={cx('rich-edit rich px-4 py-3 outline-none', big && 'text-[17px]')}
           style={{ minHeight }}
-          onInput={emit}
+          onInput={() => { const el = ref.current; if (el && !el.textContent && !el.querySelector('img') && el.innerHTML) el.innerHTML = ''; emit(); }}
           onBlur={() => { keepSel(); emit(); }}
           onKeyUp={keepSel}
           onMouseUp={keepSel}
@@ -157,7 +159,7 @@ export function RichEditor({ value, onChange, placeholder, minHeight = 120, erro
             const file = [...e.clipboardData.files].find((x) => x.type.startsWith('image/'));
             if (file) { e.preventDefault(); void addImage(file); return; }
             const html = e.clipboardData.getData('text/html');
-            if (html) { e.preventDefault(); insertHtml(sanitize(html).replace(/ style="[^"]*"/g, '')); }
+            if (html) { e.preventDefault(); insertHtml(cleanPaste(html)); }
           }}
           onKeyDown={(e) => {
             if (onCloze && (e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'c') { e.preventDefault(); keepSel(); makeCloze(); return; }
@@ -165,13 +167,15 @@ export function RichEditor({ value, onChange, placeholder, minHeight = 120, erro
           }}
         />
       )}
-      <div className="no-scrollbar flex items-center gap-0.5 overflow-x-auto border-t border-ink-200/70 px-1.5 py-1 text-ink-900/80 dark:border-white/5 dark:text-white/80">
+      <div className="no-scrollbar flex flex-wrap items-center gap-0.5 border-t border-ink-200/70 px-1.5 py-1 text-ink-900/80 dark:border-white/5 dark:text-white/80">
         {onCloze && <button type="button" title={t('makeCloze')} onMouseDown={(e) => e.preventDefault()} onClick={() => { keepSel(); makeCloze(); }} className="flex h-9 shrink-0 items-center gap-1 rounded-xl bg-brand-500/12 px-2.5 text-xs font-extrabold text-brand-600 transition hover:bg-brand-500/20 dark:text-brand-300"><Brackets size={16} />{t('makeCloze')}</button>}
         {onOcclusion && <button type="button" title={t('imageOcclusion')} onMouseDown={(e) => e.preventDefault()} onClick={onOcclusion} className={cx('flex h-9 shrink-0 items-center gap-1 rounded-xl px-2.5 text-xs font-extrabold transition', occActive ? 'bg-brand-500 text-white' : 'bg-brand-500/12 text-brand-600 hover:bg-brand-500/20 dark:text-brand-300')}><ScanSearch size={16} />{t('imageOcclusion')}</button>}
         <Btn label="Undo" on={() => cmd('undo')}><Undo2 size={18} /></Btn>
         <Btn label="Redo" on={() => cmd('redo')}><Redo2 size={18} /></Btn>
         {onAi && <Btn label="AI" on={() => { keepSel(); setPop(pop === 'ai' ? '' : 'ai'); }}><Sparkles size={18} className="text-fuchsia-500" /></Btn>}
         <Btn label={t('addImage')} on={() => { keepSel(); fileRef.current?.click(); }}><ImagePlus size={18} /></Btn>
+        {/* phones: the formatting buttons show while this editor is being edited, so two editors don't stack two big toolbars */}
+        <div className={cx('contents', !focused && !source && 'max-sm:hidden')}>
         <Btn label={t('highlight')} on={() => { keepSel(); setPop(pop === 'mark' ? '' : 'mark'); }}><Highlighter size={18} /></Btn>
         <Btn label={t('textColor')} on={() => { keepSel(); setPop(pop === 'color' ? '' : 'color'); }}><Baseline size={18} /></Btn>
         <span className="mx-1 h-5 w-px shrink-0 bg-ink-900/10 dark:bg-white/10" />
@@ -188,8 +192,9 @@ export function RichEditor({ value, onChange, placeholder, minHeight = 120, erro
         <Btn label="Code" on={wrapCode}><Code size={18} /></Btn>
         <Btn label="Link" on={() => { keepSel(); setLink('https://'); setPop('link'); }}><Link2 size={18} /></Btn>
         <Btn label={t('clearFormat')} on={() => cmd('removeFormat')}><Eraser size={18} /></Btn>
+        </div>
         <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => { if (source) last.current = ''; setSource(!source); }}
-          className={cx('ml-auto flex shrink-0 items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-bold', source ? 'bg-brand-500 text-white' : 'bg-ink-900/5 dark:bg-white/10')}>
+          className={cx('ml-auto flex shrink-0 items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-bold', !focused && !source && 'max-sm:hidden', source ? 'bg-brand-500 text-white' : 'bg-ink-900/5 dark:bg-white/10')}>
           <Code2 size={14} />{source ? t('done') : 'HTML'}
         </button>
       </div>

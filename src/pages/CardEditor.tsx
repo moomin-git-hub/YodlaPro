@@ -1,7 +1,7 @@
-import { useRef, useState, type FormEvent } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useMemo, useRef, useState, type FormEvent } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ImagePlus, Trash2, X, Bookmark, AlertTriangle } from 'lucide-react';
-import { useData, addCards, addOcclusion, saveOcclusionNote, occOf, updateCard, deleteCards, noteOf, hasReverse, saveBasicNote, getData, type OccMask } from '../lib/store';
+import { useData, addCards, addOcclusion, saveOcclusionNote, occOf, updateCard, deleteCards, noteOf, hasReverse, saveBasicNote, getData, findDuplicate, type OccMask } from '../lib/store';
 import { Repeat } from 'lucide-react';
 import { useT } from '../lib/i18n';
 import { compressImage, cx } from '../lib/util';
@@ -77,8 +77,10 @@ export function CardEditor() {
     setErrs(e);
     return !Object.keys(e).length;
   };
-  const save = (again: boolean) => {
+  const dup = useMemo(() => (kind === 'occlusion' ? null : findDuplicate(f.front, card ? card.noteId || card.id : null)), [f.front, kind, card, d.cards]);
+  const save = async (again: boolean) => {
     if (!validate()) return;
+    if (!card && dup && !(await confirmDialog(t('duplicateAsk', { q: plainText(f.front), d: dup.deck?.title ?? '' }), { ok: t('addAnyway'), cancel: t('cancel') }))) return;
     localStorage.setItem('yodla:lastDeck', deckId);
     if (card) {
       if (kind === 'occlusion') saveOcclusionNote(card, { ...f, ...flags, deckId }, { masks, mode: occMode });
@@ -124,6 +126,7 @@ export function CardEditor() {
       <div>
         <span className="mb-1.5 block text-sm font-semibold text-ink-900/80 dark:text-white/80">{kind === 'cloze' ? t('clozeText') : t('front')}</span>
         <RichEditor key={'f' + editorKey} value={f.front} onChange={(v) => setF((x) => ({ ...x, front: v }))} placeholder={kind === 'cloze' ? t('clozePh') : t('frontPh')} error={!!errs.front} autoFocus={!card} big minHeight={110} onAi={ai('front')} onCloze={!card || card.cardType === 'cloze' ? () => setKind('cloze') : undefined} onOcclusion={!card ? () => { setKind('occlusion'); setErrs({}); } : undefined} />
+        {dup && <Link to={`/card/${dup.card.id}/edit`} className="mt-1.5 flex items-center gap-1.5 rounded-xl bg-amber-500/12 px-3 py-2 text-xs font-semibold text-amber-700 dark:text-amber-300"><AlertTriangle size={14} className="shrink-0" />{t('duplicateIn', { d: dup.deck?.title ?? '' })}</Link>}
         {errs.front ? <span role="alert" className="mt-1.5 block text-xs font-medium text-rose-500">{errs.front}</span> : (kind === 'cloze' || isCloze) && <span className="mt-1.5 block text-xs font-semibold opacity-60">{t('clozeHelp', { n: clozeIndices(f.front).length })}</span>}
       </div>
       <div>

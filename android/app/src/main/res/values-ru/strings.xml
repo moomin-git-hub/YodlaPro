@@ -451,4 +451,7 @@
     <string name="claudeCopied">Ссылка скопирована</string>
     <string name="claudeHow">Claude: Settings → Connectors → Add custom connector → вставьте первую ссылку.\nChatGPT: Settings → Apps → Advanced → Developer mode → Create → первая ссылка, аутентификация «None». Или в своём GPT: Actions → Import from URL → вторая ссылка, аутентификация «None».\nGemini: Gemini CLI (~/.gemini/settings.json → mcpServers → \"httpUrl\": первая ссылка) или приложение Gemini → Settings → Connected apps → Custom app.\nЗатем просто попросите: «добавь эти слова в мою колоду Yodla». Никому не давайте ссылки — с ними можно менять ваши карточки.</string>
     <string name="claudeNewWarn">Старая ссылка перестанет работать. Продолжить?</string>
+    <string name="duplicateIn">Уже есть в «%1$s» — это слово есть в Yodla.</string>
+    <string name="duplicateAsk">«%1$s» уже есть в «%2$s». Добавить ещё раз?</string>
+    <string name="addAnyway">Всё равно добавить</string>
 </resources>

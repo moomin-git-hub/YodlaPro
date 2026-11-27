@@ -157,24 +157,46 @@ export async function addCards(userId, deckId, cards) {
     for (const [i, x] of cards.entries()) {
       const front = String(x.front ?? '').trim().slice(0, 2000), back = String(x.back ?? '').trim().slice(0, 4000);
       if (!front) continue;
+      const img = String(x.image ?? '').trim().slice(0, 1000);
       const nums = [...new Set([...front.matchAll(CLOZE_NO)].map((m) => +m[1]))].sort((a, b) => a - b);
       const noteId = randomUUID();
       const variants = nums.length ? nums.map((n) => ({ type: 'cloze', extra: JSON.stringify({ c: n }) })) : [{ type: 'basic', extra: '' }];
       for (const [k, v] of variants.entries()) {
         const id = k === 0 ? noteId : randomUUID(); ids.push(id);
-        await c.query(`insert into flashcards (id, user_id, deck_id, front, back, example, explanation, note_id, card_type, extra, created_at, updated_at, due)
-          values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$11,$11)`,
-          [id, userId, deckId, front, back, String(x.example ?? '').trim().slice(0, 2000), String(x.explanation ?? '').trim().slice(0, 4000), noteId, v.type, v.extra, new Date(now + i)]);
+        await c.query(`insert into flashcards (id, user_id, deck_id, front, back, example, explanation, note_id, card_type, extra, created_at, updated_at, due, image)
+          values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$11,$11,$12)`,
+          [id, userId, deckId, front, back, String(x.example ?? '').trim().slice(0, 2000), String(x.explanation ?? '').trim().slice(0, 4000), noteId, v.type, v.extra, new Date(now + i), img]);
       }
       if (x.reverse && !nums.length && back) { // teskari karta: back → front, shares the note
         const rid = randomUUID(); ids.push(rid);
-        await c.query(`insert into flashcards (id, user_id, deck_id, front, back, example, explanation, note_id, card_type, extra, created_at, updated_at, due)
-          values ($1,$2,$3,$4,$5,$6,$7,$8,'reverse','',$9,$9,$9)`,
-          [rid, userId, deckId, front, back, String(x.example ?? '').trim().slice(0, 2000), String(x.explanation ?? '').trim().slice(0, 4000), noteId, new Date(now + i + 1)]);
+        await c.query(`insert into flashcards (id, user_id, deck_id, front, back, example, explanation, note_id, card_type, extra, created_at, updated_at, due, image)
+          values ($1,$2,$3,$4,$5,$6,$7,$8,'reverse','',$9,$9,$9,$10)`,
+          [rid, userId, deckId, front, back, String(x.example ?? '').trim().slice(0, 2000), String(x.explanation ?? '').trim().slice(0, 4000), noteId, new Date(now + i + 1), img]);
       }
     }
   });
   return ids;
+}
+
+/** Normalised question text used to spot duplicates: no HTML / cloze markup / punctuation, lower case. */
+export const normQ = (s) => String(s ?? '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&')
+  .replace(/\{\{c\d+::([\s\S]*?)(?:::[\s\S]*?)?\}\}/g, '$1').toLowerCase().normalize('NFC')
+  .replace(/[\s.,!?;:"'`’‘«»“”()[\]\-–—…]+/g, ' ').trim();
+
+/** Splits new cards into fresh ones and ones whose question already exists in any of the user's decks (or earlier in the batch). */
+export async function splitDuplicates(userId, cards) {
+  const { rows } = await q(`select f.id, f.front, d.title from flashcards f join decks d on d.id=f.deck_id
+    where f.user_id=$1 and f.card_type <> 'reverse'`, [userId]);
+  const seen = new Map();
+  for (const r of rows) { const k = normQ(r.front); if (k && !seen.has(k)) seen.set(k, { id: r.id, deck: r.title }); }
+  const fresh = [], dups = [];
+  for (const c of cards) {
+    const k = normQ(c.front);
+    const hit = k && seen.get(k);
+    if (hit) dups.push({ card: c, existing: hit });
+    else { fresh.push(c); if (k) seen.set(k, { id: null, deck: null }); }
+  }
+  return { fresh, dups };
 }
 
 /** Adds / removes the reverse sibling of a basic note. Returns true/false = reverse state now, null = not possible (cloze/occlusion/missing). */
@@ -214,7 +236,7 @@ export async function deleteNotes(userId, ids) {
 
 /** Updates a note's content: question / answer / example / explanation go to every sibling card. */
 export async function editNote(userId, cardId, patch) {
-  const F = { front: 2000, back: 4000, example: 2000, explanation: 4000 };
+  const F = { front: 2000, back: 4000, example: 2000, explanation: 4000, image: 1000 };
   const sets = [], vals = [userId, cardId];
   for (const [k, max] of Object.entries(F)) if (typeof patch[k] === 'string') { vals.push(patch[k].trim().slice(0, max)); sets.push(`${k}=$${vals.length}`); }
   if (!sets.length) return 0;
