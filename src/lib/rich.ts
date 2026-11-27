@@ -10,7 +10,7 @@ export const isHtml = (s: string) => /<\/?(b|i|u|s|strong|em|p|div|br|h[1-6]|ul|
  */
 export function cleanRich(s: string): string {
   if (!s) return '';
-  let h = s.replace(/&nbsp;|\u00a0/g, ' ')
+  let h = s.replace(/\u200b/g, '').replace(/<(code|sub|sup)><\/\1>/g, '').replace(/&nbsp;|\u00a0/g, ' ')
     .replace(/(<div>\s*<br\s*\/?>\s*<\/div>|<p>\s*<br\s*\/?>\s*<\/p>|<br\s*\/?>|\s)+$/gi, '')
     .replace(/^(<div>\s*<br\s*\/?>\s*<\/div>|<br\s*\/?>|\s)+/gi, '')
     .trim();

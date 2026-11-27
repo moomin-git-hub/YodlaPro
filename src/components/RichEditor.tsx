@@ -57,8 +57,8 @@ export function RichEditor({ value, onChange, placeholder, minHeight = 120, erro
   const emit = () => {
     const el = ref.current;
     if (!el) return;
-    let html = el.innerHTML;
-    if (html === '<br>' || html === '<div><br></div>') html = '';
+    let html = el.innerHTML.replace(/\u200b/g, '');
+    if (html === '<br>' || html === '<div><br></div>' || /^<(code|sub|sup)><\/\1>$/.test(html)) html = '';
     last.current = html;
     onChange(html);
   };
@@ -74,7 +74,8 @@ export function RichEditor({ value, onChange, placeholder, minHeight = 120, erro
       saved.current = sel.getRangeAt(0).cloneRange();
       const st = (c: string) => { try { return document.queryCommandState(c); } catch { return false; } };
       let blk = ''; try { blk = document.queryCommandValue('formatBlock').toLowerCase(); } catch { /* */ }
-      setOn((o) => { const n = { bold: st('bold'), italic: st('italic'), underline: st('underline'), strike: st('strikeThrough'), ul: st('insertUnorderedList'), ol: st('insertOrderedList'), sub: st('subscript'), sup: st('superscript'), h: blk === 'h3' }; return Object.keys(n).every((k) => n[k as keyof typeof n] === o[k]) ? o : n; });
+      const inTag = (tg: string) => !!inside(tg);
+      setOn((o) => { const n = { bold: st('bold'), italic: st('italic'), underline: st('underline'), strike: st('strikeThrough'), ul: st('insertUnorderedList'), ol: st('insertOrderedList'), sub: inTag('SUB'), sup: inTag('SUP'), code: inTag('CODE'), h: blk === 'h3' }; return Object.keys(n).every((k) => n[k as keyof typeof n] === o[k]) ? o : n; });
     };
     document.addEventListener('selectionchange', h);
     return () => document.removeEventListener('selectionchange', h);
@@ -93,6 +94,57 @@ export function RichEditor({ value, onChange, placeholder, minHeight = 120, erro
     if (s && s.rangeCount && ref.current?.contains(s.anchorNode)) { ref.current?.focus({ preventScroll: true }); return; } // already inside: keep the live selection
     ref.current?.focus({ preventScroll: true });
     if (saved.current && s) { s.removeAllRanges(); s.addRange(saved.current); }
+  };
+  /** nearest <tag> around the caret / selection start inside this editor */
+  function inside(tag: string): HTMLElement | null {
+    const sel = getSelection();
+    if (!sel?.rangeCount || !ref.current) return null;
+    let n: Node | null = sel.getRangeAt(0).startContainer;
+    while (n && n !== ref.current) { if (n.nodeType === 1 && (n as Element).tagName === tag) return n as HTMLElement; n = n.parentNode; }
+    return null;
+  }
+  const caretAt = (node: Node, offset: number) => { const r = document.createRange(); r.setStart(node, offset); r.collapse(true); const s2 = getSelection(); s2?.removeAllRanges(); s2?.addRange(r); };
+  /** code / sub / sup as real toggles (execCommand has no code and its sub/sup toggling is unreliable). Uses insertHTML so Undo works. */
+  const toggleTag = (tag: 'code' | 'sub' | 'sup') => {
+    restoreSel();
+    const sel = getSelection();
+    if (!sel?.rangeCount || !ref.current) return;
+    const T = tag.toUpperCase();
+    const r = sel.getRangeAt(0);
+    const cur = inside(T);
+    if (r.collapsed) {
+      if (cur) {
+        // leave the element: caret goes right after it
+        let next = cur.nextSibling;
+        if (!next || next.nodeType !== 3) { const tn = document.createTextNode('\u200b'); cur.after(tn); next = tn; }
+        caretAt(next, next.textContent?.startsWith('\u200b') ? 1 : 0);
+      } else {
+        document.execCommand('insertHTML', false, `<${tag}>\u200b</${tag}>`);
+        const el = [...ref.current.querySelectorAll(tag)].find((e) => e.textContent === '\u200b');
+        if (el?.firstChild) caretAt(el.firstChild, 1);
+      }
+    } else if (cur && cur.contains(r.endContainer)) {
+      // whole selection is inside one element: unwrap it
+      const kids = [...cur.childNodes];
+      cur.replaceWith(...kids);
+      if (kids.length) { const rr = document.createRange(); rr.setStartBefore(kids[0]); rr.setEndAfter(kids[kids.length - 1]); sel.removeAllRanges(); sel.addRange(rr); }
+    } else {
+      const box = document.createElement('div'); box.appendChild(r.cloneContents());
+      box.querySelectorAll(tag).forEach((e) => e.replaceWith(...e.childNodes));
+      const inner = tag === 'code' ? box.textContent!.replace(/&/g, '&amp;').replace(/</g, '&lt;') : box.innerHTML;
+      document.execCommand('insertHTML', false, `<${tag}>${inner}</${tag}>`);
+    }
+    emit(); keepSel(); refresh.current();
+  };
+  const clearFormat = () => {
+    restoreSel();
+    const sel = getSelection();
+    const all = !sel?.rangeCount || sel.getRangeAt(0).collapsed;
+    if (all && ref.current && sel) { const r = document.createRange(); r.selectNodeContents(ref.current); sel.removeAllRanges(); sel.addRange(r); }
+    document.execCommand('removeFormat');
+    document.execCommand('unlink');
+    if (all && ref.current) { const r = document.createRange(); r.selectNodeContents(ref.current); r.collapse(false); sel?.removeAllRanges(); sel?.addRange(r); }
+    emit(); keepSel(); refresh.current();
   };
   const cmd = (c: string, v?: string) => {
     restoreSel();
@@ -126,13 +178,6 @@ export function RichEditor({ value, onChange, placeholder, minHeight = 120, erro
     const n = (used.length ? Math.max(...used) : 0) + 1;
     insertHtml(`{{c${n}::${(txt || '…').replace(/&/g, '&amp;').replace(/</g, '&lt;')}}}`);
     onCloze?.();
-  };
-  const wrapCode = () => {
-    restoreSel();
-    const s = getSelection();
-    const txt = s?.toString() ?? '';
-    if (txt.includes('\n')) insertHtml(`<pre><code>${txt.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</code></pre><div><br></div>`);
-    else insertHtml(`<code>${(txt || 'code').replace(/&/g, '&amp;').replace(/</g, '&lt;')}</code>&nbsp;`);
   };
 
   return (
@@ -186,12 +231,12 @@ export function RichEditor({ value, onChange, placeholder, minHeight = 120, erro
         <Btn label="Heading" active={on.h} on={toggleHeading}><Heading size={18} /></Btn>
         <Btn label="Bullets" active={on.ul} on={() => cmd('insertUnorderedList')}><List size={18} /></Btn>
         <Btn label="Numbered" active={on.ol} on={() => cmd('insertOrderedList')}><ListOrdered size={18} /></Btn>
-        <Btn label="Subscript" active={on.sub} on={() => cmd('subscript')}><Subscript size={18} /></Btn>
-        <Btn label="Superscript" active={on.sup} on={() => cmd('superscript')}><Superscript size={18} /></Btn>
+        <Btn label="Subscript" active={on.sub} on={() => toggleTag('sub')}><Subscript size={18} /></Btn>
+        <Btn label="Superscript" active={on.sup} on={() => toggleTag('sup')}><Superscript size={18} /></Btn>
         <Btn label={t('formula')} on={() => { keepSel(); setMathTex(getSelection()?.toString() ?? ''); setPop('math'); }}><Sigma size={18} /></Btn>
-        <Btn label="Code" on={wrapCode}><Code size={18} /></Btn>
+        <Btn label="Code" active={on.code} on={() => toggleTag('code')}><Code size={18} /></Btn>
         <Btn label="Link" on={() => { keepSel(); setLink('https://'); setPop('link'); }}><Link2 size={18} /></Btn>
-        <Btn label={t('clearFormat')} on={() => cmd('removeFormat')}><Eraser size={18} /></Btn>
+        <Btn label={t('clearFormat')} on={clearFormat}><Eraser size={18} /></Btn>
         </div>
         <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => { if (source) last.current = ''; setSource(!source); }}
           className={cx('ml-auto flex shrink-0 items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-bold', !focused && !source && 'max-sm:hidden', source ? 'bg-brand-500 text-white' : 'bg-ink-900/5 dark:bg-white/10')}>
