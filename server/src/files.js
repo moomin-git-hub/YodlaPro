@@ -4,6 +4,7 @@ import { q } from './db.js';
 import { requireAuth } from './auth.js';
 import { putObject, signedGetUrl, deleteObject, storageEnabled } from './storage.js';
 import { rateLimit } from './util.js';
+import { checkStorage, LimitError, limitResponse } from './premium.js';
 
 const IMAGE_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' };
 const UPLOAD_TYPES = { 'application/pdf': 'pdf', 'text/plain': 'txt', 'text/markdown': 'md' };
@@ -20,6 +21,7 @@ filesRouter.post('/images', requireAuth, rateLimit({ windowMs: 60_000, max: 60 }
   const ext = IMAGE_TYPES[mime];
   if (!ext) return res.status(415).json({ error: 'Only JPEG, PNG, WebP or GIF images' });
   if (!Buffer.isBuffer(req.body) || !req.body.length) return res.status(400).json({ error: 'Empty body' });
+  try { await checkStorage(req.userId, req.body.length); } catch (e) { if (e instanceof LimitError) return limitResponse(res, e); throw e; }
   const id = crypto.randomUUID();
   const key = `users/${req.userId}/images/${id}.${ext}`;
   await putObject(key, req.body, mime);
@@ -34,6 +36,7 @@ filesRouter.post('/uploads', requireAuth, rateLimit({ windowMs: 60_000, max: 20 
   const ext = UPLOAD_TYPES[mime];
   if (!ext) return res.status(415).json({ error: 'Only PDF, TXT or MD' });
   const name = String(req.headers['x-file-name'] ?? 'file').slice(0, 200);
+  try { await checkStorage(req.userId, req.body?.length ?? 0); } catch (e) { if (e instanceof LimitError) return limitResponse(res, e); throw e; }
   const id = crypto.randomUUID();
   const key = `users/${req.userId}/uploads/${id}.${ext}`;
   await putObject(key, req.body, mime);
@@ -103,6 +106,7 @@ export async function importImage(userId, src, base) {
   const mime = sniff(buf);
   if (!mime) throw new Error('The link is not a JPEG, PNG, WebP or GIF image');
   if (!storageEnabled) throw new Error('Image storage is not configured');
+  try { await checkStorage(userId, buf.length); } catch (e) { if (e instanceof LimitError) throw new Error('Storage is full (Yodla Premium gives 5 GB)'); throw e; }
   const id = crypto.randomUUID();
   const key = `users/${userId}/images/${id}.${IMAGE_TYPES[mime]}`;
   await putObject(key, buf, mime);

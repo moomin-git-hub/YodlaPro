@@ -47,7 +47,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        Graph.repo.scope.launch { Graph.auth.refreshMe(); Graph.sync.sync() }
+        Graph.repo.scope.launch { Graph.auth.refreshMe(); Graph.sync.sync(); Graph.billing.refresh(); Graph.billing.restore(quiet = true) }
     }
 }
 
@@ -140,6 +140,7 @@ fun MainNav() {
             composable("ai?deck={deck}", listOf(navArgument("deck") { type = NavType.StringType; nullable = true })) { AiScreen(nav, it.arguments?.getString("deck")) }
             composable("import?deck={deck}", listOf(navArgument("deck") { type = NavType.StringType; nullable = true })) { ImportScreen(nav, it.arguments?.getString("deck")) }
             composable("stats") { StatsScreen(nav) }
+            composable("premium") { PremiumScreen(nav) }
             composable("activity") { ActivityScreen(nav) }
             composable("search") { SearchScreen(nav) }
             composable("presets") { PresetsScreen(nav) }

@@ -97,6 +97,7 @@ dependencies {
     implementation(libs.coil)
     implementation(libs.pdfbox)
     implementation(libs.mlkit.text)
+    implementation(libs.billing)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)

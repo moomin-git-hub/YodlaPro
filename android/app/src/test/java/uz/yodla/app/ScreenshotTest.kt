@@ -102,6 +102,9 @@ class ScreenshotTest {
         rule.onRoot().captureRoboImage("../screenshots/$name.png")
     }
 
+    @Test fun premium() = shot("30_premium") { PremiumScreen(rememberNavController()) }
+    @Test fun premiumDark() = shot("31_premium_dark", dark = true) { PremiumScreen(rememberNavController()) }
+    @Test fun profilePremium() = shot("32_profile") { ProfileScreen(rememberNavController()) }
     @Test fun home() = shot("01_home") { HomeScreen(rememberNavController()) }
     @Test fun homeDark() = shot("02_home_dark", dark = true) { HomeScreen(rememberNavController()) }
     @Test fun decks() = shot("03_decks") { DecksScreen(rememberNavController()) }

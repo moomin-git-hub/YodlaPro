@@ -17,6 +17,7 @@ import { buildReport } from './reports.js';
 import { requireAuth } from './auth.js';
 import { wrap } from './util.js';
 import { mcpRouter, claudeRouter, connectRouter } from './mcp.js';
+import { premiumRouter } from './premium.js';
 
 const app = express();
 app.set('trust proxy', 1); // Render sits behind a proxy
@@ -48,6 +49,7 @@ app.use('/api/connect', cors({ origin: true }), connectRouter); // same tools as
 app.use('/api/claude', claudeRouter); // personal Claude connector link
 app.use('/api/sync', syncRouter);
 app.use('/api/ai', aiRouter);
+app.use('/api/premium', premiumRouter);
 app.use('/api/public-decks', publicRouter);
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
 // Claude connector (remote MCP server, Streamable HTTP): https://<host>/mcp/<personal token>

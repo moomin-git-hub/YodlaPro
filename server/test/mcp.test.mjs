@@ -8,6 +8,8 @@ const email = `mcp${Date.now()}@x.uz`;
 const su = await j('/api/auth/signup', { method: 'POST', body: JSON.stringify({ email, password: 'secret123', name: 'Mo' }) });
 assert.equal(su.status, 200, JSON.stringify(su.body));
 const auth = { authorization: 'Bearer ' + su.body.token };
+// the connector is a Premium feature: give this test account Premium straight in the database
+if (process.env.DATABASE_URL) { const { default: pg } = await import('pg'); const db = new pg.Pool({ connectionString: process.env.DATABASE_URL }); await db.query("update users set premium_until=now()+interval '1 day', premium_source='manual' where email=$1", [email]); await db.end(); }
 assert.equal((await j('/api/claude', { headers: auth })).body.active, false);
 const { body: { url } } = await j('/api/claude', { method: 'POST', headers: auth });
 assert.match(url, /\/mcp\/yod_/); console.log('✓ connector link created');

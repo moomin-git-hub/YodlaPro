@@ -16,6 +16,7 @@ import { Explore, PublicDeckPage } from './pages/Explore';
 import { Create } from './pages/Create';
 import { ImportPage } from './pages/Import';
 import { Profile } from './pages/Profile';
+import { PremiumPage } from './pages/Premium';
 import { Stats } from './pages/Stats';
 import { SearchPage } from './pages/Search';
 import { AuthPage, SetNewPassword } from './pages/Auth';
@@ -140,6 +141,7 @@ export function App() {
             <Route path="create/import" element={<ImportPage />} />
             <Route path="profile" element={<Profile />} />
             <Route path="stats" element={<Stats />} />
+            <Route path="premium" element={<PremiumPage />} />
             <Route path="activity" element={<Activity />} />
             <Route path="search" element={<SearchPage />} />
             <Route path="home" element={<Navigate to="/" replace />} />

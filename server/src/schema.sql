@@ -192,3 +192,23 @@ create table if not exists api_tokens (
   created_at timestamptz not null default now(),
   last_used_at timestamptz
 );
+
+-- Premium (Google Play subscription) + usage limits
+alter table users add column if not exists premium_until timestamptz;
+alter table users add column if not exists premium_source text;
+create table if not exists subscriptions (
+  purchase_token text primary key,
+  user_id uuid not null references users(id) on delete cascade,
+  product_id text not null default '',
+  base_plan text not null default '',
+  state text not null default '',
+  expiry timestamptz,
+  updated_at timestamptz not null default now()
+);
+create index if not exists subscriptions_user on subscriptions(user_id);
+create table if not exists ai_usage (
+  user_id uuid not null references users(id) on delete cascade,
+  day date not null,
+  count int not null default 0,
+  primary key (user_id, day)
+);

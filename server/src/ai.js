@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { requireAuth } from './auth.js';
+import { useAi, LimitError, limitResponse } from './premium.js';
 import { rateLimit } from './util.js';
 
 const PROVIDER = (process.env.AI_PROVIDER ?? '').toLowerCase();
@@ -106,7 +107,7 @@ async function callModel(prompt, sys, MODEL, media = null) {
     return j.content?.map((c) => c.text ?? '').join('') ?? '';
   }
   if (PROVIDER === 'openai' || PROVIDER === 'openrouter') {
-    const url = PROVIDER === 'openai' ? 'https://api.openai.com/v1/chat/completions' : 'https://openrouter.ai/api/v1/chat/completions';
+    const url = process.env.AI_BASE_URL ? `${process.env.AI_BASE_URL}/v1/chat/completions` : PROVIDER === 'openai' ? 'https://api.openai.com/v1/chat/completions' : 'https://openrouter.ai/api/v1/chat/completions';
     const r = await fetch(url, {
       method: 'POST',
       headers: { Authorization: `Bearer ${KEY}`, 'content-type': 'application/json' },
@@ -150,6 +151,7 @@ aiRouter.get('/status', (_req, res) => res.json({ ok: aiConfigured(), provider: 
 // Toolbar "✨" in the card editor: write the answer / an example / an explanation for one card.
 aiRouter.post('/assist', rateLimit({ windowMs: 60 * 60_000, max: 120 }), async (req, res) => {
   if (!aiConfigured()) return res.status(503).json({ error: 'AI provider is not configured on the server' });
+  try { await useAi(req.userId); } catch (e) { if (e instanceof LimitError) return limitResponse(res, e); throw e; }
   const b = req.body ?? {};
   const strip = (v) => (typeof v === 'string' ? v.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 4000) : '');
   const front = strip(b.front), back = strip(b.back);
@@ -176,6 +178,7 @@ aiRouter.post('/assist', rateLimit({ windowMs: 60 * 60_000, max: 120 }), async (
 
 aiRouter.post('/generate', rateLimit({ windowMs: 60 * 60_000, max: 40 }), async (req, res) => {
   if (!aiConfigured()) return res.status(503).json({ error: 'AI provider is not configured on the server' });
+  try { await useAi(req.userId); } catch (e) { if (e instanceof LimitError) return limitResponse(res, e); throw e; }
   const b = req.body ?? {};
   const count = Math.max(1, Math.min(50, Number(b.count) || 10));
   const topic = typeof b.topic === 'string' ? b.topic.trim().slice(0, 200) : '';
