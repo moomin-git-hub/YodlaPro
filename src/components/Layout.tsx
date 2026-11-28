@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useT } from '../lib/i18n';
 import { cx, isTyping } from '../lib/util';
 import { Logo } from './Logo';
+import { AdBar } from '../pages/Premium';
 
 export function Layout() {
   const { t } = useT();
@@ -52,6 +53,7 @@ export function Layout() {
         {!online && <div className="mb-4 flex animate-fade items-center gap-2 rounded-2xl bg-amber-100 px-4 py-2.5 text-sm font-semibold text-amber-900 dark:bg-amber-500/15 dark:text-amber-200"><WifiOff size={16} />{t('offline')}</div>}
         <div key={loc.pathname} className="animate-fade"><Outlet /></div>
       </main>
+      <AdBar />
 
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-ink-200/60 bg-white/85 backdrop-blur-xl lg:hidden dark:border-white/5 dark:bg-ink-900/85 safe-bottom" aria-label="Main">
         <div className="mx-auto flex max-w-lg items-center justify-around px-2 pb-1 pt-1.5">

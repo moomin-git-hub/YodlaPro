@@ -92,10 +92,13 @@ fun PremiumScreen(nav: NavHostController) {
                 Text(stringResource(R.string.free), Modifier.width(72.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("Premium", Modifier.width(80.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge, color = Brand, fontWeight = FontWeight.ExtraBold)
             }
+            Compare(Icons.Rounded.Repeat, stringResource(R.string.premiumReviews), "50", "∞")
+            Compare(Icons.Rounded.AddCard, stringResource(R.string.premiumNewCards), "20", "∞")
+            Compare(Icons.Rounded.Block, stringResource(R.string.premiumNoAds), null, "✓")
+            Compare(Icons.Rounded.Send, stringResource(R.string.premiumTelegram), null, "✓")
             Compare(Icons.Rounded.AutoAwesome, stringResource(R.string.premiumAiPerDay), "10", "300")
             Compare(Icons.Rounded.Image, stringResource(R.string.premiumImages), "100 MB", "5 GB")
             Compare(Icons.Rounded.Hub, "Claude · ChatGPT · Gemini", null, "✓")
-            Compare(Icons.Rounded.Style, stringResource(R.string.premiumUnlimited), "✓", "✓")
             Compare(Icons.Rounded.Sync, stringResource(R.string.premiumSync), "✓", "✓")
         }
 
@@ -191,4 +194,15 @@ fun PremiumBanner(nav: NavHostController) {
         }
         Icon(Icons.Rounded.ChevronRight, null, tint = if (plan.premium) MaterialTheme.colorScheme.outline else Color.White)
     }
+}
+
+/** "Free limit reached" dialog (50 reviews / 20 new cards a day). */
+@Composable
+fun LimitDialog(kind: String, onPremium: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(onDismiss,
+        icon = { Icon(Icons.Rounded.WorkspacePremium, null, tint = Brand) },
+        title = { Text(stringResource(if (kind == "reviews") R.string.limitReviewsTitle else R.string.limitCreateTitle), textAlign = TextAlign.Center) },
+        text = { Text(stringResource(if (kind == "reviews") R.string.limitReviewsText else R.string.limitCreateText), textAlign = TextAlign.Center) },
+        confirmButton = { Button(onPremium) { Text(stringResource(R.string.premiumGet)) } },
+        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.later)) } })
 }

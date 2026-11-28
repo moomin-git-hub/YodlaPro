@@ -118,7 +118,7 @@ fun AiScreen(nav: NavHostController, deckArg: String?) {
             Box(Modifier.padding(16.dp)) {
                 PrimaryButton(stringResource(R.string.saveCards, valid.size), {
                     if (deckId.isBlank()) { toast(ctx.getString(R.string.selectDeck)); return@PrimaryButton }
-                    scope.launch { Graph.repo.addCards(deckId, valid); toast(ctx.getString(R.string.saveCards, valid.size)); nav.popBackStack(); nav.go("deck/$deckId") }
+                    if (uz.yodla.app.data.FreeLimits.createLeft(Graph.repo.data.value) < valid.size) { uz.yodla.app.data.Paywall.ask.value = "create" } else scope.launch { Graph.repo.addCards(deckId, valid); toast(ctx.getString(R.string.saveCards, valid.size)); nav.popBackStack(); nav.go("deck/$deckId") }
                 }, Modifier.fillMaxWidth(), enabled = valid.isNotEmpty())
             }
         }
@@ -200,7 +200,7 @@ fun ImportScreen(nav: NavHostController, deckArg: String?) {
         }
         PrimaryButton("${stringResource(R.string.import_)} ${parsed.size.takeIf { it > 0 } ?: ""}", {
             if (deckId.isBlank()) { toast(ctx.getString(R.string.selectDeck)); return@PrimaryButton }
-            scope.launch { Graph.repo.addCards(deckId, parsed.take(5000)); toast(ctx.getString(R.string.importedN, parsed.size)); nav.popBackStack(); nav.go("deck/$deckId") }
+            if (uz.yodla.app.data.FreeLimits.createLeft(Graph.repo.data.value) < parsed.take(5000).size) { uz.yodla.app.data.Paywall.ask.value = "create" } else scope.launch { Graph.repo.addCards(deckId, parsed.take(5000)); toast(ctx.getString(R.string.importedN, parsed.size)); nav.popBackStack(); nav.go("deck/$deckId") }
         }, Modifier.fillMaxWidth(), enabled = parsed.isNotEmpty())
     }
 }

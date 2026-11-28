@@ -32,6 +32,11 @@ android {
         versionName = "1.2." + built.format(DateTimeFormatter.ofPattern("MMdd.HHmm"))
         buildConfigField("String", "BUILD_TIME", "\"" + built.format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm")) + "\"")
         buildConfigField("String", "DEFAULT_SERVER_URL", "\"$serverUrl\"")
+        // AdMob: pass your own ids with -Pyodla.admobAppId=… -Pyodla.admobBanner=… (defaults are Google's test ids)
+        val admobApp = (project.findProperty("yodla.admobAppId") as String?) ?: "ca-app-pub-3940256099942544~3347511713"
+        val admobBanner = (project.findProperty("yodla.admobBanner") as String?) ?: "ca-app-pub-3940256099942544/9214589741"
+        manifestPlaceholders["admobAppId"] = admobApp
+        buildConfigField("String", "ADMOB_BANNER", "\"$admobBanner\"")
         vectorDrawables { useSupportLibrary = true }
         resourceConfigurations += listOf("en", "uz", "ru")
         // Real phones are ARM; dropping x86 keeps the APK small (Play delivers per-device splits from the AAB anyway).
@@ -98,6 +103,8 @@ dependencies {
     implementation(libs.pdfbox)
     implementation(libs.mlkit.text)
     implementation(libs.billing)
+    implementation(libs.ads)
+    implementation(libs.ump)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)

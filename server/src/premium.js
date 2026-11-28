@@ -8,8 +8,8 @@ import { rateLimit, wrap } from './util.js';
 
 const MB = 1024 * 1024;
 export const LIMITS = {
-  free: { aiPerDay: 10, storage: 100 * MB, connector: false },
-  premium: { aiPerDay: 300, storage: 5 * 1024 * MB, connector: true },
+  free: { aiPerDay: 10, storage: 100 * MB, connector: false, telegram: false, ads: true, reviewsPerDay: 50, newCardsPerDay: 20 },
+  premium: { aiPerDay: 300, storage: 5 * 1024 * MB, connector: true, telegram: true, ads: false, reviewsPerDay: null, newCardsPerDay: null },
 };
 export const PRODUCT_ID = process.env.GOOGLE_PLAY_PRODUCT || 'yodla_premium';
 const PACKAGE = process.env.GOOGLE_PLAY_PACKAGE || 'uz.yodla.app';
@@ -71,7 +71,7 @@ export async function planInfo(userId) {
     premium: p.premium, until: p.until ? p.until.getTime() : null, source: p.source,
     ai: { used: await aiUsed(userId), limit: L.aiPerDay },
     storage: { used: await storageUsed(userId), limit: L.storage },
-    connector: L.connector,
+    connector: L.connector, telegram: L.telegram, ads: L.ads, reviewsPerDay: L.reviewsPerDay, newCardsPerDay: L.newCardsPerDay,
     limits: LIMITS, productId: PRODUCT_ID, accountTag: accountTag(userId),
   };
 }

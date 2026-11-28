@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, FileUp } from 'lucide-react';
 import { addCards, saveDeck } from '../lib/store';
 import { useT } from '../lib/i18n';
+import { createLeft, askPremium } from '../lib/premium';
 import { parseDelimited, readFileText } from '../lib/util';
 import { Button, IconButton, PageHeader, toast } from '../components/ui';
 import { DeckPicker } from '../components/DeckPicker';
@@ -45,6 +46,7 @@ export function ImportPage() {
     let id = deckId;
     if (!id && parsed.deck?.title) id = saveDeck({ ...parsed.deck, title: parsed.deck.title }).id;
     if (!id) return setErr(t('selectDeck'));
+    if (createLeft() < Math.min(5000, parsed.cards.length)) return askPremium('create');
     addCards(id, parsed.cards.slice(0, 5000));
     toast(`${t('import')}: ${parsed.cards.length}`);
     nav(`/deck/${id}`, { replace: true });

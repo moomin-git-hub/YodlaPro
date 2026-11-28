@@ -7,6 +7,7 @@ import { CardMenu } from '../components/CardMenu';
 import { checkAnswer, type AnswerDiff } from '../lib/answer';
 import { Keyboard, Check, Flame } from 'lucide-react';
 import { useT } from '../lib/i18n';
+import { reviewsLeft, askPremium } from '../lib/premium';
 import { previewLabel, endOfToday, startOfDay } from '../lib/srs';
 import { fmtTime, streaks } from '../lib/stats';
 import { Button, IconButton, ProgressBar, Ring } from '../components/ui';
@@ -97,6 +98,7 @@ export function Study() {
 
   const rate = useCallback((r: Rating) => {
     if (!card || !item || !flipped || busy.current) return;
+    if (item.mode !== 'practice' && reviewsLeft() <= 0) { askPremium('reviews'); return; } // free plan: 50 reviews a day
     busy.current = true;
     setHistory((h) => [...h.slice(-50), { prev: item.mode === 'practice' ? null : card, queue, current: item, stats }]);
     let q = queue;

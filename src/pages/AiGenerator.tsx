@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Sparkles, FileText, Type, Lightbulb, Trash2, Settings2, Wand2, CheckCircle2 } from 'lucide-react';
 import { addCards } from '../lib/store';
 import { useT } from '../lib/i18n';
+import { createLeft, askPremium } from '../lib/premium';
 import { hasCloze, checkAi, generateCards, quickExtract, extractFileText, archiveUpload, type AiStatus } from '../lib/ai';
 import { Button, Field, IconButton, PageHeader, Segmented, toast } from '../components/ui';
 import { DeckPicker } from '../components/DeckPicker';
@@ -66,6 +67,7 @@ export default function AiGenerator() {
     if (!drafts) return;
     const valid = drafts.filter((c) => c.front.trim() && (c.back.trim() || hasCloze(c.front)));
     if (!deckId) return setDeckErr(t('selectDeck'));
+    if (createLeft() < valid.length) return askPremium('create');
     addCards(deckId, valid);
     toast(t('saveCards', { n: valid.length }));
     nav(`/deck/${deckId}`, { replace: true });

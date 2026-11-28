@@ -455,8 +455,8 @@
     <string name="duplicateAsk">«%1$s» уже есть в «%2$s». Добавить ещё раз?</string>
     <string name="addAnyway">Всё равно добавить</string>
     <string name="premium">Premium</string>
-    <string name="premiumTagline">Больше ИИ, больше места для картинок и ваши карточки в Claude, ChatGPT и Gemini.</string>
-    <string name="premiumTaglineShort">300 запросов ИИ в день · 5 ГБ · Claude / ChatGPT</string>
+    <string name="premiumTagline">Безлимитные повторения и карточки, без рекламы, Telegram-бот, больше ИИ и ваши карточки в Claude, ChatGPT и Gemini.</string>
+    <string name="premiumTaglineShort">Без рекламы · безлимит повторений · Telegram-бот</string>
     <string name="premiumGet">Получить Yodla Premium</string>
     <string name="premiumActive">Спасибо! Все функции Premium включены.</string>
     <string name="premiumActiveShort">Функции Premium включены</string>
@@ -469,7 +469,7 @@
     <string name="premiumAiPerDay">Запросов ИИ в день</string>
     <string name="premiumImages">Место для картинок</string>
     <string name="premiumUnlimited">Безлимитные карточки и колоды</string>
-    <string name="premiumSync">Синхронизация, веб, Telegram-бот</string>
+    <string name="premiumSync">Синхронизация, веб</string>
     <string name="premiumYearly">На год</string>
     <string name="premiumMonthly">На месяц</string>
     <string name="perYear">в год</string>
@@ -486,4 +486,14 @@
     <string name="premiumPlayOnly">Подписка продаётся через Google Play.</string>
     <string name="aiLimitErr">Дневной лимит ИИ исчерпан. Обновится завтра — или Premium: 300 в день.</string>
     <string name="storageLimitErr">Место для картинок закончилось. Premium даёт 5 ГБ.</string>
+    <string name="limitReviewsTitle">Сегодня 50 повторений</string>
+    <string name="limitReviewsText">В бесплатном тарифе 50 повторений в день. Продолжите завтра или оформите Premium: без ограничений, без рекламы и с Telegram-ботом.</string>
+    <string name="limitCreateTitle">Сегодня 20 новых карточек</string>
+    <string name="limitCreateText">В бесплатном тарифе можно создать 20 карточек в день. Продолжите завтра или оформите Premium — без ограничений.</string>
+    <string name="later">Позже</string>
+    <string name="premiumNoAds">Без рекламы</string>
+    <string name="premiumTelegram">Telegram-бот</string>
+    <string name="premiumReviews">Повторений в день</string>
+    <string name="premiumNewCards">Новых карточек в день</string>
+    <string name="unlimited">Безлимит</string>
 </resources>

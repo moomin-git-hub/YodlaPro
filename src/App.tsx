@@ -16,7 +16,7 @@ import { Explore, PublicDeckPage } from './pages/Explore';
 import { Create } from './pages/Create';
 import { ImportPage } from './pages/Import';
 import { Profile } from './pages/Profile';
-import { PremiumPage } from './pages/Premium';
+import { PremiumPage, LimitHost } from './pages/Premium';
 import { Stats } from './pages/Stats';
 import { SearchPage } from './pages/Search';
 import { AuthPage, SetNewPassword } from './pages/Auth';
@@ -110,7 +110,7 @@ export function App() {
   useEffect(() => { document.documentElement.lang = data.settings.lang; }, [data.settings.lang]);
 
   if (user === undefined || !loaded) return <Splash />;
-  const hosts = <><ToastHost /><ConfirmHost /></>;
+  const hosts = <><ToastHost /><ConfirmHost /><LimitHost /></>;
   if (recovery) return <>{hosts}<SetNewPassword onDone={() => setRecovery(false)} /></>;
   if (!user) {
     if (!seenIntro) return <>{hosts}<Onboarding onDone={() => { ls.set('yodla:intro', true); setSeenIntro(true); }} /></>;

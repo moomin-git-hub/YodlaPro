@@ -149,6 +149,8 @@ fun StudyScreen(nav: NavHostController, target: String, practiceAll: Boolean) {
     fun rate(r: Int) {
         val c = card ?: return; val it = item ?: return
         if (!flipped || busy) return
+        // free plan: 50 reviews a day (practice mode does not count)
+        if (it.mode != QItem.MODE_PRACTICE && uz.yodla.app.data.FreeLimits.reviewsLeft(repo.data.value) <= 0) { uz.yodla.app.data.Paywall.ask.value = "reviews"; return }
         busy = true // ignore double taps / swipe+tap while this answer is saved
         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         history += Snap(if (it.mode == QItem.MODE_PRACTICE) null else c, queue, it, reviewed, correct, doneCount)

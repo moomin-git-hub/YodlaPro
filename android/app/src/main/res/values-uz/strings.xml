@@ -455,8 +455,8 @@
     <string name="duplicateAsk">«%1$s» allaqachon «%2$s» deckida bor. Yana qo‘shaymi?</string>
     <string name="addAnyway">Baribir qo‘shish</string>
     <string name="premium">Premium</string>
-    <string name="premiumTagline">Ko‘proq AI, rasmlar uchun ko‘proq joy va kartalaringiz Claude, ChatGPT va Gemini’da.</string>
-    <string name="premiumTaglineShort">Kuniga 300 ta AI · 5 GB · Claude / ChatGPT</string>
+    <string name="premiumTagline">Cheksiz takrorlash va kartalar, reklamasiz, Telegram bot, ko‘proq AI va kartalaringiz Claude, ChatGPT, Gemini’da.</string>
+    <string name="premiumTaglineShort">Reklamasiz · cheksiz takrorlash · Telegram bot</string>
     <string name="premiumGet">Yodla Premium olish</string>
     <string name="premiumActive">Rahmat! Premium imkoniyatlarining hammasi yoqilgan.</string>
     <string name="premiumActiveShort">Premium imkoniyatlari yoqilgan</string>
@@ -469,7 +469,7 @@
     <string name="premiumAiPerDay">Kuniga AI so‘rovlari</string>
     <string name="premiumImages">Rasmlar uchun joy</string>
     <string name="premiumUnlimited">Cheksiz kartalar va decklar</string>
-    <string name="premiumSync">Sync, web, Telegram bot</string>
+    <string name="premiumSync">Sync, web ilova</string>
     <string name="premiumYearly">Yillik</string>
     <string name="premiumMonthly">Oylik</string>
     <string name="perYear">yiliga</string>
@@ -486,4 +486,14 @@
     <string name="premiumPlayOnly">Obuna Google Play orqali sotiladi.</string>
     <string name="aiLimitErr">Bugungi AI limiti tugadi. Ertaga yangilanadi — yoki Premium bilan kuniga 300 ta.</string>
     <string name="storageLimitErr">Rasmlar joyi to‘ldi. Premium 5 GB beradi.</string>
+    <string name="limitReviewsTitle">Bugun 50 ta takrorlash bajarildi</string>
+    <string name="limitReviewsText">Bepul tarifda kuniga 50 ta takrorlash bor. Ertaga davom eting yoki Premium oling: cheksiz takrorlash, reklamasiz va Telegram bot.</string>
+    <string name="limitCreateTitle">Bugun 20 ta yangi karta</string>
+    <string name="limitCreateText">Bepul tarifda kuniga 20 ta yangi karta yaratish mumkin. Ertaga davom eting yoki Premium bilan cheksiz.</string>
+    <string name="later">Keyinroq</string>
+    <string name="premiumNoAds">Reklamasiz</string>
+    <string name="premiumTelegram">Telegram bot</string>
+    <string name="premiumReviews">Kuniga takrorlash</string>
+    <string name="premiumNewCards">Kuniga yangi karta</string>
+    <string name="unlimited">Cheksiz</string>
 </resources>

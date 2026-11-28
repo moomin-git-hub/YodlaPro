@@ -120,3 +120,19 @@ class Billing(private val app: Application, private val repo: Repo) : PurchasesU
         if (quiet && status.value != "busy") status.value = ""
     }
 }
+
+/** Free plan limits (Premium has none). Counted on the device from today's data, so they also work offline. */
+object FreeLimits {
+    const val REVIEWS_PER_DAY = 50
+    const val NEW_CARDS_PER_DAY = 20
+    /** true when the user is on the free plan (plan known and not Premium) */
+    fun free(): Boolean = uz.yodla.app.Graph.billing.plan.value.let { it.loaded && !it.premium }
+    fun reviewsToday(d: AppData): Int { val s = Srs.startOfDay(now()); return d.reviews.count { it.ts >= s } }
+    /** notes (a card with its reverse / cloze siblings counts once) created today */
+    fun createdToday(d: AppData): Int { val s = Srs.startOfDay(now()); return d.cards.filter { it.createdAt >= s && it.type != CardType.REVERSE }.map { it.noteId }.distinct().size }
+    fun reviewsLeft(d: AppData) = if (free()) (REVIEWS_PER_DAY - reviewsToday(d)).coerceAtLeast(0) else Int.MAX_VALUE
+    fun createLeft(d: AppData) = if (free()) (NEW_CARDS_PER_DAY - createdToday(d)).coerceAtLeast(0) else Int.MAX_VALUE
+}
+
+/** Ask the UI to show the "free limit reached" dialog: "reviews" or "create". */
+object Paywall { val ask = kotlinx.coroutines.flow.MutableStateFlow<String?>(null) }
