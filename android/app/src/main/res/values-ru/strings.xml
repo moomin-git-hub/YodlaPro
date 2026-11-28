@@ -496,4 +496,9 @@
     <string name="premiumReviews">Повторений в день</string>
     <string name="premiumNewCards">Новых карточек в день</string>
     <string name="unlimited">Безлимит</string>
+    <string name="watchAdReviews">Реклама: +%1$d повторений</string>
+    <string name="watchAdCards">Реклама: +%1$d карточек</string>
+    <string name="rewardedReviews">+%1$d повторений на сегодня 🎉</string>
+    <string name="rewardedCards">+%1$d новых карточек на сегодня 🎉</string>
+    <string name="adNotReady">Реклама ещё загружается. Попробуйте через несколько секунд.</string>
 </resources>

@@ -130,8 +130,25 @@ object FreeLimits {
     fun reviewsToday(d: AppData): Int { val s = Srs.startOfDay(now()); return d.reviews.count { it.ts >= s } }
     /** notes (a card with its reverse / cloze siblings counts once) created today */
     fun createdToday(d: AppData): Int { val s = Srs.startOfDay(now()); return d.cards.filter { it.createdAt >= s && it.type != CardType.REVERSE }.map { it.noteId }.distinct().size }
-    fun reviewsLeft(d: AppData) = if (free()) (REVIEWS_PER_DAY - reviewsToday(d)).coerceAtLeast(0) else Int.MAX_VALUE
-    fun createLeft(d: AppData) = if (free()) (NEW_CARDS_PER_DAY - createdToday(d)).coerceAtLeast(0) else Int.MAX_VALUE
+    fun reviewsLeft(d: AppData) = if (free()) (REVIEWS_PER_DAY + bonus("reviews") - reviewsToday(d)).coerceAtLeast(0) else Int.MAX_VALUE
+    fun createLeft(d: AppData) = if (free()) (NEW_CARDS_PER_DAY + bonus("create") - createdToday(d)).coerceAtLeast(0) else Int.MAX_VALUE
+
+    // ---- rewarded ads: watch an ad → +10 reviews or +5 new cards today (up to 3 ads a day) ----
+    const val REWARD_REVIEWS = 10
+    const val REWARD_CARDS = 5
+    const val REWARDS_PER_DAY = 3
+    private fun prefs() = uz.yodla.app.Graph.repo.ctx.getSharedPreferences("yodla_ads", android.content.Context.MODE_PRIVATE)
+    private fun day() = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(java.util.Date())
+    fun bonus(kind: String): Int = prefs().getInt("bonus_${kind}_${day()}", 0)
+    fun rewardsToday(): Int = prefs().getInt("rewards_${day()}", 0)
+    fun canReward() = free() && rewardsToday() < REWARDS_PER_DAY
+    /** Credits one watched rewarded ad; returns the amount added. */
+    fun addReward(kind: String): Int {
+        val n = if (kind == "reviews") REWARD_REVIEWS else REWARD_CARDS
+        val d = day()
+        prefs().edit().putInt("bonus_${kind}_$d", bonus(kind) + n).putInt("rewards_$d", rewardsToday() + 1).apply()
+        return n
+    }
 }
 
 /** Ask the UI to show the "free limit reached" dialog: "reviews" or "create". */

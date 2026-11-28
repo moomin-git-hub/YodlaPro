@@ -496,4 +496,9 @@
     <string name="premiumReviews">Kuniga takrorlash</string>
     <string name="premiumNewCards">Kuniga yangi karta</string>
     <string name="unlimited">Cheksiz</string>
+    <string name="watchAdReviews">Reklama ko‘rib +%1$d ta takrorlash</string>
+    <string name="watchAdCards">Reklama ko‘rib +%1$d ta karta</string>
+    <string name="rewardedReviews">Bugunga +%1$d ta takrorlash qo‘shildi 🎉</string>
+    <string name="rewardedCards">Bugunga +%1$d ta yangi karta qo‘shildi 🎉</string>
+    <string name="adNotReady">Reklama hali yuklanmoqda. Bir necha soniyadan keyin urinib ko‘ring.</string>
 </resources>

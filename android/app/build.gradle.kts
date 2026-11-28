@@ -37,6 +37,8 @@ android {
         val admobBanner = (project.findProperty("yodla.admobBanner") as String?) ?: "ca-app-pub-3940256099942544/9214589741"
         manifestPlaceholders["admobAppId"] = admobApp
         buildConfigField("String", "ADMOB_BANNER", "\"$admobBanner\"")
+        buildConfigField("String", "ADMOB_INTERSTITIAL", "\"" + ((project.findProperty("yodla.admobInterstitial") as String?) ?: "ca-app-pub-3940256099942544/1033173712") + "\"")
+        buildConfigField("String", "ADMOB_REWARDED", "\"" + ((project.findProperty("yodla.admobRewarded") as String?) ?: "ca-app-pub-3940256099942544/5224354917") + "\"")
         vectorDrawables { useSupportLibrary = true }
         resourceConfigurations += listOf("en", "uz", "ru")
         // Real phones are ARM; dropping x86 keeps the APK small (Play delivers per-device splits from the AAB anyway).

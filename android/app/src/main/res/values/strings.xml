@@ -497,4 +497,9 @@
     <string name="premiumReviews">Reviews a day</string>
     <string name="premiumNewCards">New cards a day</string>
     <string name="unlimited">Unlimited</string>
+    <string name="watchAdReviews">Watch an ad: +%1$d reviews</string>
+    <string name="watchAdCards">Watch an ad: +%1$d cards</string>
+    <string name="rewardedReviews">+%1$d reviews for today 🎉</string>
+    <string name="rewardedCards">+%1$d new cards for today 🎉</string>
+    <string name="adNotReady">The ad is still loading. Try again in a few seconds.</string>
 </resources>

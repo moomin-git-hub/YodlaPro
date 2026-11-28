@@ -66,6 +66,10 @@ fun StudyScreen(nav: NavHostController, target: String, practiceAll: Boolean) {
     var current by remember { mutableStateOf<QItem?>(null) }
     var waitUntil by remember { mutableStateOf<Long?>(null) }
     var finished by remember { mutableStateOf(false) }
+    // free plan: a full-screen ad when the session ends (frequency-capped in Ads)
+    val actx = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
+    LaunchedEffect(Unit) { if (uz.yodla.app.data.FreeLimits.free()) actx?.let { uz.yodla.app.ui.components.Ads.start(it); uz.yodla.app.ui.components.Ads.preload(it) } }
+    LaunchedEffect(finished) { if (finished && uz.yodla.app.data.FreeLimits.free()) actx?.let { kotlinx.coroutines.delay(600); uz.yodla.app.ui.components.Ads.showInterstitial(it) } }
     var doneCount by remember { mutableIntStateOf(0) }
     var flipped by remember { mutableStateOf(false) }
     var reviewed by remember { mutableIntStateOf(0) }

@@ -196,13 +196,33 @@ fun PremiumBanner(nav: NavHostController) {
     }
 }
 
-/** "Free limit reached" dialog (50 reviews / 20 new cards a day). */
+/** "Free limit reached" dialog (50 reviews / 20 new cards a day) — Premium, or a rewarded ad for a few more. */
 @Composable
 fun LimitDialog(kind: String, onPremium: () -> Unit, onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
+    val toast = LocalToast.current
+    val canReward = remember { uz.yodla.app.data.FreeLimits.canReward() }
+    LaunchedEffect(Unit) { (ctx as? Activity)?.let { uz.yodla.app.ui.components.Ads.start(it); uz.yodla.app.ui.components.Ads.preload(it) } }
     AlertDialog(onDismiss,
         icon = { Icon(Icons.Rounded.WorkspacePremium, null, tint = Brand) },
         title = { Text(stringResource(if (kind == "reviews") R.string.limitReviewsTitle else R.string.limitCreateTitle), textAlign = TextAlign.Center) },
-        text = { Text(stringResource(if (kind == "reviews") R.string.limitReviewsText else R.string.limitCreateText), textAlign = TextAlign.Center) },
+        text = {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Text(stringResource(if (kind == "reviews") R.string.limitReviewsText else R.string.limitCreateText), textAlign = TextAlign.Center)
+                if (canReward) OutlinedButton({
+                    val act = ctx as? Activity ?: return@OutlinedButton
+                    val shown = uz.yodla.app.ui.components.Ads.showRewarded(act) {
+                        val n = uz.yodla.app.data.FreeLimits.addReward(kind)
+                        toast(ctx.getString(if (kind == "reviews") R.string.rewardedReviews else R.string.rewardedCards, n))
+                    }
+                    if (shown) onDismiss() else toast(ctx.getString(R.string.adNotReady))
+                }, Modifier.fillMaxWidth()) {
+                    Icon(Icons.Rounded.OndemandVideo, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp))
+                    Text(stringResource(if (kind == "reviews") R.string.watchAdReviews else R.string.watchAdCards,
+                        if (kind == "reviews") uz.yodla.app.data.FreeLimits.REWARD_REVIEWS else uz.yodla.app.data.FreeLimits.REWARD_CARDS))
+                }
+            }
+        },
         confirmButton = { Button(onPremium) { Text(stringResource(R.string.premiumGet)) } },
         dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.later)) } })
 }
