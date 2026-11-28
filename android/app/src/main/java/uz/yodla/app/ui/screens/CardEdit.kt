@@ -70,6 +70,7 @@ fun CardEditScreen(nav: NavHostController, id: String, deckArg: String?, typeArg
     val noteId = remember { card?.noteId ?: uid() }
     val frontEd = remember { RichEditorState() }
     val backEd = remember { RichEditorState() }
+    var editorKey by remember { mutableIntStateOf(0) }
     val sNeedServer = stringResource(R.string.aiNeedsServer)
     val esc = { t: String -> t.replace("&", "&amp;").replace("<", "&lt;").replace("\n", "<br>") }
     /** ✨ in the editor toolbar: let the server's AI fill in or improve this card. */
@@ -138,7 +139,6 @@ fun CardEditScreen(nav: NavHostController, id: String, deckArg: String?, typeArg
         PageHeader(if (card != null) "(${repo.noteOf(card).size}) " + stringResource(R.string.editCards) else stringResource(R.string.addCard), onBack = { nav.popBackStack() }) {
             IconButton({ preview = !preview }) { Icon(if (preview) Icons.Rounded.EditNote else Icons.Rounded.Visibility, stringResource(R.string.preview)) }
         }
-        if (card == null) Segmented(type, listOf(CardType.BASIC to stringResource(R.string.typeBasic), CardType.CLOZE to stringResource(R.string.cloze), CardType.OCCLUSION to stringResource(R.string.imageOcclusion)), { type = it; errs = emptyMap() })
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Dropdown(stringResource(R.string.chooseDeck), deckId, d.decks.map { it.id to "${it.cover} ${it.title}" }, { deckId = it }, Modifier.weight(1f))
@@ -182,50 +182,42 @@ fun CardEditScreen(nav: NavHostController, id: String, deckArg: String?, typeArg
                 }
                 errs["image"]?.let { Text(it, color = Rose, style = MaterialTheme.typography.bodySmall) }
                 YField(front.text, { front = TextFieldValue(it) }, stringResource(R.string.occlusionHeader), placeholder = stringResource(R.string.occlusionHeaderPh))
-                YField(back.text, { back = TextFieldValue(it) }, stringResource(R.string.backExtra), minLines = 2)
+                Text(stringResource(R.string.backExtra), style = MaterialTheme.typography.labelLarge)
+                key(editorKey, type) {
+                    RichEditor(back.text, { back = TextFieldValue(it) }, stringResource(R.string.backPh), state = backEd,
+                        onOcclusion = if (card == null) ({ type = CardType.BASIC; errs = emptyMap() }) else null, occActive = true)
+                }
             }
-            CardType.BASIC -> {
-                Text(stringResource(R.string.front), style = MaterialTheme.typography.labelLarge)
-                RichEditor(front.text, { front = TextFieldValue(it); errs = errs - "front" }, stringResource(R.string.frontPh), big = true, error = errs["front"] != null, state = frontEd, onAi = aiFor("front"))
+            else -> {
+                val isCloze = type == CardType.CLOZE
+                val canCloze = card == null || card.type == CardType.CLOZE
+                val toOcc: (() -> Unit)? = if (card == null) ({ type = CardType.OCCLUSION; errs = emptyMap() }) else null
+                Text(stringResource(if (isCloze) R.string.clozeText else R.string.front), style = MaterialTheme.typography.labelLarge)
+                key(editorKey) {
+                    RichEditor(front.text, { front = TextFieldValue(it); errs = errs - "front" }, stringResource(if (isCloze) R.string.clozePh else R.string.frontPh), big = true, error = errs["front"] != null, state = frontEd, onAi = aiFor("front"),
+                        onCloze = if (canCloze) ({ type = CardType.CLOZE; errs = emptyMap() }) else null, onOcclusion = toOcc)
+                }
                 errs["front"]?.let { Text(it, color = Rose, style = MaterialTheme.typography.bodySmall) }
+                    ?: if (isCloze) Text(stringResource(R.string.clozeHelp, Cloze.indices(front.text).size), style = Muted) else Unit
                 if (dupText != null) Notice(dupText, Amber)
-                Text(stringResource(R.string.back), style = MaterialTheme.typography.labelLarge)
-                RichEditor(back.text, { back = TextFieldValue(it); errs = errs - "back" }, stringResource(R.string.backPh), error = errs["back"] != null, state = backEd, onAi = aiFor("back"))
+                Text(stringResource(if (isCloze) R.string.backExtra else R.string.back), style = MaterialTheme.typography.labelLarge)
+                key(editorKey) {
+                    RichEditor(back.text, { back = TextFieldValue(it); errs = errs - "back" }, stringResource(R.string.backPh), error = errs["back"] != null, state = backEd, onAi = aiFor("back"),
+                        // a blank made in the answer: question + answer become one fill-in-the-blank text
+                        onCloze = if (canCloze) ({
+                            val q = front.text; val a = back.text
+                            front = TextFieldValue(if (q.isNotBlank() && htmlToPlain(q).isNotBlank()) "$q<br>$a" else a); back = TextFieldValue("")
+                            type = CardType.CLOZE; errs = emptyMap(); editorKey++
+                        }) else null, onOcclusion = toOcc)
+                }
                 errs["back"]?.let { Text(it, color = Rose, style = MaterialTheme.typography.bodySmall) }
                 YField(example, { example = it }, stringResource(R.string.example), placeholder = stringResource(R.string.examplePh), minLines = 2)
                 YField(explanation, { explanation = it }, stringResource(R.string.explanation), placeholder = stringResource(R.string.explanationPh), minLines = 2)
                 if (image.isNotBlank()) Box {
                     AsyncImage(image, null, Modifier.heightIn(max = 200.dp).clip(RoundedCornerShape(16.dp)), contentScale = ContentScale.Fit)
                     IconButton({ image = "" }, Modifier.align(Alignment.TopEnd).padding(6.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.5f))) { Icon(Icons.Rounded.Close, stringResource(R.string.removeImage), tint = Color.White) }
-                }
-                ToggleRow(Icons.Rounded.SwapHoriz, Brand, stringResource(R.string.alsoReversed), reversed) { reversed = it; if (card == null) revPrefs.edit().putBoolean("lastReversed", it).apply() }
-            }
-            else -> {
-                val canSwitch = card == null
-                fun makeBlank() {
-                    if (type == CardType.CLOZE) { val n = Cloze.nextIndex(front.text); insert("front", "{{c$n::", "}}", "…"); return }
-                    // basic -> cloze: answer becomes the blank
-                    val q = front.text.trim(); val a = back.text.trim()
-                    val t = when { a.isNotEmpty() && q.isNotEmpty() -> "$q\n{{c1::$a}}"; a.isNotEmpty() -> "{{c1::$a}}"; else -> q }
-                    front = TextFieldValue(t, TextRange(t.length)); back = TextFieldValue(""); type = CardType.CLOZE; errs = emptyMap(); focus = "front"
-                }
-                FormatBar(canSwitch || type == CardType.CLOZE, canSwitch, onCloze = { makeBlank() }, onOcc = { type = CardType.OCCLUSION; errs = emptyMap() }) { b, a, p -> insert(focus, b, a, p) }
-                OutlinedTextField(front, { front = it }, Modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) focus = "front" },
-                    label = { Text(stringResource(if (type == CardType.CLOZE) R.string.clozeText else R.string.front)) }, minLines = 3, isError = errs["front"] != null,
-                    placeholder = { Text(stringResource(if (type == CardType.CLOZE) R.string.clozePh else R.string.frontPh)) }, shape = RoundedCornerShape(16.dp),
-                    supportingText = { Text(errs["front"] ?: if (type == CardType.CLOZE) stringResource(R.string.clozeHelp, Cloze.indices(front.text).size) else "") },
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
-                if (dupText != null) Notice(dupText, Amber)
-                if (type != CardType.CLOZE) FormatBar(canSwitch, canSwitch, onCloze = { makeBlank() }, onOcc = { type = CardType.OCCLUSION; errs = emptyMap() }) { b, a, p -> insert("back", b, a, p) }
-                OutlinedTextField(back, { back = it }, Modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) focus = "back" },
-                    label = { Text(stringResource(if (type == CardType.CLOZE) R.string.backExtra else R.string.back)) }, minLines = if (type == CardType.CLOZE) 2 else 3, isError = errs["back"] != null,
-                    placeholder = { Text(stringResource(R.string.backPh)) }, shape = RoundedCornerShape(16.dp), supportingText = errs["back"]?.let { { Text(it) } })
-                YField(example, { example = it }, stringResource(R.string.example), placeholder = stringResource(R.string.examplePh), minLines = 2)
-                YField(explanation, { explanation = it }, stringResource(R.string.explanation), placeholder = stringResource(R.string.explanationPh), minLines = 2)
-                if (image.isNotBlank()) Box {
-                    AsyncImage(image, null, Modifier.heightIn(max = 200.dp).clip(RoundedCornerShape(16.dp)), contentScale = ContentScale.Fit)
-                    IconButton({ image = "" }, Modifier.align(Alignment.TopEnd).padding(6.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.5f))) { Icon(Icons.Rounded.Close, stringResource(R.string.removeImage), tint = Color.White) }
                 } else SecondaryButton(stringResource(R.string.addImage), { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.fillMaxWidth(), icon = Icons.Rounded.AddPhotoAlternate)
+                if (!isCloze) ToggleRow(Icons.Rounded.SwapHoriz, Brand, stringResource(R.string.alsoReversed), reversed) { reversed = it; if (card == null) revPrefs.edit().putBoolean("lastReversed", it).apply() }
             }
         }
 
@@ -290,20 +282,6 @@ fun ToggleRow(icon: androidx.compose.ui.graphics.vector.ImageVector, tint: Color
         Icon(icon, null, tint = tint, modifier = Modifier.size(20.dp)); Spacer(Modifier.width(12.dp))
         Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
         Switch(checked, onChange)
-    }
-}
-
-@Composable
-private fun FormatBar(showCloze: Boolean, showOcc: Boolean, onCloze: () -> Unit, onOcc: () -> Unit, insert: (String, String, String) -> Unit) {
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (showCloze) FilledTonalButton(onCloze, shape = RoundedCornerShape(12.dp)) { Text("[…] " + stringResource(R.string.makeCloze), fontWeight = FontWeight.Bold) }
-        if (showOcc) FilledTonalButton(onOcc, shape = RoundedCornerShape(12.dp)) { Icon(Icons.Rounded.AddPhotoAlternate, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.imageOcclusion), fontWeight = FontWeight.Bold) }
-        listOf(Triple(Icons.Rounded.FormatBold, "**", "**"), Triple(Icons.Rounded.FormatItalic, "*", "*"), Triple(Icons.Rounded.Code, "`", "`")).forEach { (ic, b, a) ->
-            FilledTonalIconButton({ insert(b, a, "") }) { Icon(ic, null) }
-        }
-        FilledTonalButton({ insert("$", "$", "x^2") }, shape = RoundedCornerShape(12.dp)) { Text("∑ LaTeX") }
-        FilledTonalButton({ insert("```\n", "\n```", "code") }, shape = RoundedCornerShape(12.dp)) { Text("{ } " + stringResource(R.string.codeBlock)) }
-        FilledTonalIconButton({ insert("[", "](https://)", "link") }) { Icon(Icons.Rounded.Link, null) }
     }
 }
 

@@ -55,6 +55,11 @@ fun RichEditor(
     error: Boolean = false,
     state: RichEditorState = remember { RichEditorState() },
     onAi: (suspend (String) -> Unit)? = null,
+    /** "Make blank" button (fill-in-the-blank); called after the blank was inserted */
+    onCloze: (() -> Unit)? = null,
+    /** "Image occlusion" button */
+    onOcclusion: (() -> Unit)? = null,
+    occActive: Boolean = false,
 ) {
     val ctx = LocalContext.current
     val dark = LocalDark.current
@@ -63,6 +68,8 @@ fun RichEditor(
     var heightPx by remember { mutableIntStateOf(0) }
     val change by rememberUpdatedState(onChange)
     val ai by rememberUpdatedState(onAi)
+    val clozeCb by rememberUpdatedState(onCloze)
+    val occCb by rememberUpdatedState(onOcclusion)
     val initial = remember { value }
     val main = remember { Handler(Looper.getMainLooper()) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -74,9 +81,11 @@ fun RichEditor(
         if (onAi != null) put("ai", "AI")
         put("ai_answer", stringResource(R.string.ai_answer)); put("ai_question", stringResource(R.string.ai_question)); put("ai_example", stringResource(R.string.ai_example))
         put("ai_explanation", stringResource(R.string.ai_explanation)); put("ai_improve", stringResource(R.string.ai_improve)); put("done", stringResource(R.string.done)); put("image", stringResource(R.string.image))
+        put("makeCloze", stringResource(R.string.makeCloze)); put("occlusion", stringResource(R.string.imageOcclusion))
     }
     val setup = buildJsonObject {
         put("labels", labels); put("ai", onAi != null); put("dark", dark); put("placeholder", placeholder); put("big", big); put("error", error)
+        put("cloze", onCloze != null); put("occ", onOcclusion != null); put("occActive", occActive)
     }.toString()
 
     AndroidView(
@@ -94,6 +103,8 @@ fun RichEditor(
                     @JavascriptInterface fun onChange(html: String) { main.post { change(html) } }
                     @JavascriptInterface fun onHeight(px: Int) { main.post { heightPx = px } }
                     @JavascriptInterface fun pickImage() { main.post { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) } }
+                    @JavascriptInterface fun cloze() { main.post { clozeCb?.invoke() } }
+                    @JavascriptInterface fun occlusion() { main.post { occCb?.invoke() } }
                     @JavascriptInterface fun ai(action: String) {
                         main.post { scope.launch { try { ai?.invoke(action) } finally { state.doneBusy() } } }
                     }

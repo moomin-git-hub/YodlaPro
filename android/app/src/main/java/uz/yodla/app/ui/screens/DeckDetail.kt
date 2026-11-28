@@ -6,6 +6,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -41,7 +43,7 @@ import uz.yodla.app.ui.components.*
 import uz.yodla.app.ui.theme.*
 import java.text.DateFormat
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun DeckScreen(nav: NavHostController, id: String) {
     val d = appData()
@@ -62,6 +64,7 @@ fun DeckScreen(nav: NavHostController, id: String) {
     var sel by remember { mutableStateOf<Set<String>?>(null) }
     var algoSheet by remember { mutableStateOf(false) }
     var actionsFor by remember { mutableStateOf<Card?>(null) }
+    var viewing by remember { mutableStateOf<Card?>(null) }
     var moveOpen by remember { mutableStateOf(false) }
     var publishing by remember { mutableStateOf(false) }
     val exportCsv = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
@@ -207,20 +210,8 @@ fun DeckScreen(nav: NavHostController, id: String) {
                     if (sel != null) TextButton({ sel = shown.flatMap { groupIds(it) }.toSet() }) { Text(stringResource(R.string.all)) }
                 }
             }
-            if (cards.isEmpty()) item {
-                EmptyState(Icons.Rounded.Inbox, stringResource(R.string.emptyDeck), stringResource(R.string.emptyDeckSub)) { PrimaryButton(stringResource(R.string.addCard), { nav.go("card/new?deck=${deck.id}") }, icon = Icons.Rounded.Add) }
-            } else if (shown.isEmpty()) item { Text(stringResource(R.string.noResults), Modifier.fillMaxWidth().padding(32.dp), textAlign = TextAlign.Center, style = Muted) }
-            items(shown.take(600), key = { it.id }) { c ->
-                CardRow(c, sel?.contains(c.id), hasReverse = revIdOf.containsKey(c.noteId) && c.type != CardType.REVERSE,
-                    onClick = { if (sel != null) sel = sel!!.toMutableSet().apply { val g = groupIds(c); if (contains(c.id)) removeAll(g.toSet()) else addAll(g) } else nav.go("card/${c.id}") },
-                    onLong = { if (sel != null) sel = sel!! + groupIds(c) else actionsFor = c },
-                    onBookmark = { scope.launch { repo.updateCard(c.id) { it.copy(bookmarked = !it.bookmarked) } } },
-                    onDifficult = { scope.launch { repo.updateCard(c.id) { it.copy(difficult = !it.difficult) } } })
-            }
-        }
-
-        if (!ids.isEmpty()) Row(
-            Modifier.align(Alignment.BottomCenter).padding(16.dp).clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.inverseSurface).padding(6.dp),
+            if (!ids.isEmpty()) stickyHeader(key = "bulk") { Box(Modifier.fillMaxWidth().padding(vertical = 6.dp), contentAlignment = Alignment.Center) { Row(
+            Modifier.clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.inverseSurface).padding(6.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             val inv = MaterialTheme.colorScheme.inverseOnSurface
@@ -235,10 +226,23 @@ fun DeckScreen(nav: NavHostController, id: String) {
             BulkBtn(Icons.Rounded.Delete, stringResource(R.string.delete), Rose) {
                 ask(ctx.getString(R.string.confirmDeleteCards, ids.size), ctx.getString(R.string.delete), true) { scope.launch { repo.deleteCards(ids); sel = null; toast(ctx.getString(R.string.deleted)) } }
             }
+        } } }
+            if (cards.isEmpty()) item {
+                EmptyState(Icons.Rounded.Inbox, stringResource(R.string.emptyDeck), stringResource(R.string.emptyDeckSub)) { PrimaryButton(stringResource(R.string.addCard), { nav.go("card/new?deck=${deck.id}") }, icon = Icons.Rounded.Add) }
+            } else if (shown.isEmpty()) item { Text(stringResource(R.string.noResults), Modifier.fillMaxWidth().padding(32.dp), textAlign = TextAlign.Center, style = Muted) }
+            items(shown.take(600), key = { it.id }) { c ->
+                CardRow(c, sel?.contains(c.id), hasReverse = revIdOf.containsKey(c.noteId) && c.type != CardType.REVERSE,
+                    onClick = { if (sel != null) sel = sel!!.toMutableSet().apply { val g = groupIds(c); if (contains(c.id)) removeAll(g.toSet()) else addAll(g) } else viewing = c },
+                    onLong = { if (sel != null) sel = sel!! + groupIds(c) else actionsFor = c },
+                    onBookmark = { scope.launch { repo.updateCard(c.id) { it.copy(bookmarked = !it.bookmarked) } } },
+                    onDifficult = { scope.launch { repo.updateCard(c.id) { it.copy(difficult = !it.difficult) } } })
+            }
         }
+
     }
 
     if (algoSheet) AlgorithmSheet(deck.algorithm, { a -> scope.launch { repo.saveDeck(deck.copy(algorithm = a)); toast(ctx.getString(R.string.saved)) } }) { algoSheet = false }
+    viewing?.let { c -> d.cards.firstOrNull { it.id == c.id }?.let { cur -> CardViewSheet(cur, d.deck(cur.deckId)?.cardStyle() ?: CardStyle(), onEdit = { viewing = null; nav.go("card/${cur.id}") }, onDismiss = { viewing = null }) } ?: run { viewing = null } }
     actionsFor?.let { c -> d.cards.firstOrNull { it.id == c.id }?.let { cur -> CardActionsSheet(cur, nav, onDismiss = { actionsFor = null }, onSelect = { sel = setOf(cur.id) }) } ?: run { actionsFor = null } }
     if (moveOpen) ModalBottomSheet({ moveOpen = false }) {
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -308,5 +312,25 @@ fun CardRow(c: Card, selected: Boolean?, onClick: () -> Unit, onLong: () -> Unit
         }
         if (selected == null && onBookmark != null) IconButton(onBookmark) { Icon(if (c.bookmarked) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder, stringResource(R.string.bookmark), tint = if (c.bookmarked) Amber else cs.outline) }
         if (selected == null && onDifficult != null) IconButton(onDifficult) { Icon(Icons.Rounded.Warning, stringResource(R.string.markDifficult), tint = if (c.difficult) Rose else cs.outline) }
+    }
+}
+
+/** Tap on a card in the list: look at it first (flip with "Show answer"), then Edit. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CardViewSheet(card: Card, style: CardStyle, onEdit: () -> Unit, onDismiss: () -> Unit) {
+    var shown by remember(card.id) { mutableStateOf(false) }
+    val clozeIdx = if (card.type == CardType.CLOZE) card.cloze().c else 1
+    val occ = if (card.type == CardType.OCCLUSION) card.occlusion().let { o -> o.copy(t = o.t.ifBlank { o.masks.firstOrNull()?.id.orEmpty() }) } else Occlusion()
+    ModalBottomSheet(onDismiss, containerColor = MaterialTheme.colorScheme.surface) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text(stringResource(R.string.preview), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(cardBg(style)).padding(18.dp)) {
+                if (card.type == CardType.REVERSE) CardFace(CardType.BASIC, card.back, card.front, card.example, card.explanation, card.image, occ, clozeIdx, shown, style)
+                else CardFace(card.type, card.front, card.back, card.example, card.explanation, card.image, occ, clozeIdx, shown, style)
+            }
+            if (!shown) SecondaryButton(stringResource(R.string.tapToShow), { shown = true }, Modifier.fillMaxWidth())
+            PrimaryButton(stringResource(R.string.edit), onEdit, Modifier.fillMaxWidth(), icon = Icons.Rounded.Edit)
+        }
     }
 }
