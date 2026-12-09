@@ -25,8 +25,8 @@ jobs:
       AWS_ACCESS_KEY_ID: x
       AWS_SECRET_ACCESS_KEY: y
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm, cache-dependency-path: '**/package-lock.json' }
       - run: npm ci
       - run: npm ci --prefix server
@@ -46,7 +46,7 @@ jobs:
           BASE=http://localhost:3001 node test/mcp.test.mjs
           node test/telegram.test.mjs || node test/telegram.test.mjs
           node test/platform.test.mjs
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with: { python-version: '3.12' }
       - name: Editor tests (web + Android editor, same button checklist)
         run: |
@@ -59,11 +59,12 @@ jobs:
   android:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: '21' }
-      - uses: android-actions/setup-android@v3
       - uses: gradle/actions/setup-gradle@v4
-      - name: Unit tests + debug build
+      - name: Unit tests + debug build (runner's preinstalled Android SDK)
         working-directory: android
-        run: ./gradlew --no-daemon testDebugUnitTest assembleDebug -Pyodla.serverUrl=https://yodla.onrender.com
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          ./gradlew --no-daemon testDebugUnitTest assembleDebug -Pyodla.serverUrl=https://yodla.onrender.com
