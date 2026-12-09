@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { requireAuth } from './auth.js';
-import { useAi, LimitError, limitResponse } from './premium.js';
+import { useAi, LimitError, limitResponse, aiCost } from './limits.js';
 import { rateLimit } from './util.js';
 
 const PROVIDER = (process.env.AI_PROVIDER ?? '').toLowerCase();
@@ -178,8 +178,9 @@ aiRouter.post('/assist', rateLimit({ windowMs: 60 * 60_000, max: 120 }), async (
 
 aiRouter.post('/generate', rateLimit({ windowMs: 60 * 60_000, max: 40 }), async (req, res) => {
   if (!aiConfigured()) return res.status(503).json({ error: 'AI provider is not configured on the server' });
-  try { await useAi(req.userId); } catch (e) { if (e instanceof LimitError) return limitResponse(res, e); throw e; }
   const b = req.body ?? {};
+  // bigger inputs and more cards cost more of the daily fair-use quota
+  try { await useAi(req.userId, aiCost(String(b.text ?? '').length) + Math.floor((Number(b.count) || 10) / 25)); } catch (e) { if (e instanceof LimitError) return limitResponse(res, e); throw e; }
   const count = Math.max(1, Math.min(50, Number(b.count) || 10));
   const topic = typeof b.topic === 'string' ? b.topic.trim().slice(0, 200) : '';
   const text = typeof b.text === 'string' ? b.text.trim().slice(0, 60_000) : '';

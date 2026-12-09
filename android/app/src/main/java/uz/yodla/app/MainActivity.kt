@@ -47,7 +47,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        Graph.repo.scope.launch { Graph.auth.refreshMe(); Graph.sync.sync(); Graph.billing.refresh(); Graph.billing.restore(quiet = true) }
+        Graph.repo.scope.launch { Graph.auth.refreshMe(); Graph.sync.sync() }
     }
 }
 
@@ -101,10 +101,6 @@ fun MainNav() {
     Scaffold(
         bottomBar = {
             AnimatedVisibility(showBar, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
-              Column {
-                val plan by Graph.billing.plan.collectAsState()
-                val act = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
-                if (plan.loaded && !plan.premium) { LaunchedEffect(Unit) { act?.let { uz.yodla.app.ui.components.Ads.start(it) } }; uz.yodla.app.ui.components.AdBanner() }
                 NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
                     tabs.forEach { t ->
                         val sel = route == t.route
@@ -117,13 +113,10 @@ fun MainNav() {
                         )
                     }
                 }
-              }
             }
         },
         contentWindowInsets = WindowInsets.safeDrawing,
     ) { pad ->
-        val limitAsk by uz.yodla.app.data.Paywall.ask.collectAsState()
-        limitAsk?.let { kind -> LimitDialog(kind, onPremium = { uz.yodla.app.data.Paywall.ask.value = null; nav.go("premium") }, onDismiss = { uz.yodla.app.data.Paywall.ask.value = null }) }
         NavHost(nav, Routes.HOME, Modifier.padding(pad).consumeWindowInsets(pad),
             enterTransition = { fadeIn(androidx.compose.animation.core.tween(180)) }, exitTransition = { fadeOut(androidx.compose.animation.core.tween(120)) }) {
             composable(Routes.HOME) { HomeScreen(nav) }
@@ -147,7 +140,6 @@ fun MainNav() {
             composable("ai?deck={deck}", listOf(navArgument("deck") { type = NavType.StringType; nullable = true })) { AiScreen(nav, it.arguments?.getString("deck")) }
             composable("import?deck={deck}", listOf(navArgument("deck") { type = NavType.StringType; nullable = true })) { ImportScreen(nav, it.arguments?.getString("deck")) }
             composable("stats") { StatsScreen(nav) }
-            composable("premium") { PremiumScreen(nav) }
             composable("activity") { ActivityScreen(nav) }
             composable("search") { SearchScreen(nav) }
             composable("presets") { PresetsScreen(nav) }

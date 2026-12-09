@@ -18,7 +18,6 @@ object Graph {
     lateinit var auth: AuthManager
     lateinit var remote: Remote
     lateinit var speaker: Speaker
-    lateinit var billing: uz.yodla.app.data.Billing
     val ready get() = ::repo.isInitialized
 
     fun init(app: Application, repo: Repo = Repo(app)) {
@@ -27,7 +26,6 @@ object Graph {
         auth = AuthManager(repo, sync)
         remote = Remote(app, repo)
         speaker = Speaker(app)
-        billing = uz.yodla.app.data.Billing(app, repo)
     }
 }
 

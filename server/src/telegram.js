@@ -9,7 +9,7 @@ import { nextCard, dueCount, labels, review, targetDeck, addCards, setReverse, h
   deckList, deckTree, deckCards, createDeck, deleteDeck, deleteNotes, editNote, flagNote, resetCards, searchCards, todayData, updateSettings, isUuid, splitDuplicates } from './cards.js';
 import { buildReport } from './reports.js';
 import { callAI, buildPrompt, parseCards, aiConfigured } from './ai.js';
-import { useAi, LimitError, isPremium } from './premium.js';
+import { useAi, LimitError, aiCost } from './limits.js';
 
 const TOKEN = process.env.TELEGRAM_BOT_TOKEN ?? '';
 const API = (process.env.TELEGRAM_API_URL || 'https://api.telegram.org').replace(/\/$/, '');
@@ -33,7 +33,7 @@ const T = {
     miniDone: (n, c) => `⚡ Mini-test tugadi: ${c}/${n} to'g'ri.`,
     added: (n, d) => `✅ ${n} ta karta <b>«${d}»</b> deckiga qo'shildi.`, dups: (l) => `⚠️ Bular allaqachon bor, qo'shilmadi: ${l}`, allDup: (l) => `⚠️ Bu so'z(lar) allaqachon Yodla'da bor: ${l}`, undo: '↩ Bekor qilish', undone: '↩ Bekor qilindi.',
     aiThinking: '🤖 AI kartalar tayyorlayapti…', aiPreview: (n) => `🤖 ${n} ta karta tayyor. Qo'shaymi?`, addOk: '✅ Qo‘shish', addNo: '❌ Kerak emas', cancelled: 'Bekor qilindi.',
-    aiOff: 'AI serverda yoqilmagan. So‘zni <code>apple - olma</code> ko‘rinishida yozing.', aiFail: (e) => `AI xatosi: ${e}`, aiBusy: 'AI hozir juda band. Bir daqiqadan keyin qayta urinib ko‘ring.', needPremium: 'Telegram bot Yodla Premium’da ishlaydi. Premium’ni Yodla Android ilovasida oling (Profil → Premium) — keyin shu yerda davom etamiz.', aiLimit: (n) => `Bugungi AI limiti tugadi (${n} ta). Ertaga yana ishlaydi yoki Yodla Premium bilan kuniga 300 ta. Hozir so‘zni <code>apple - olma</code> ko‘rinishida yozsangiz ham bo‘ladi.`,
+    aiOff: 'AI serverda yoqilmagan. So‘zni <code>apple - olma</code> ko‘rinishida yozing.', aiFail: (e) => `AI xatosi: ${e}`, aiBusy: 'AI hozir juda band. Bir daqiqadan keyin qayta urinib ko‘ring.', aiLimit: (n) => `Bugungi AI limiti tugadi (${n}). Ertaga yana ishlaydi. Hozir so‘zni <code>apple - olma</code> ko‘rinishida yozsangiz ham bo‘ladi.`,
     reportPick: '📊 Qaysi hisobot kerak?', pdf: '📄 PDF hisobot', xlsx: '📗 Excel (barcha kartalar)', docx: '📝 Word (qiyin so‘zlar)', week: '7 kun', month: '30 kun', preparing: '⏳ Tayyorlanyapti…',
     remind: (n) => `🔔 <b>${n}</b> ta karta sizni kutyapti. 5 daqiqa ajrating!`,
     streakSave: (n) => `🔥 Seriyangiz <b>${n}</b> kun! Bugun hali o'qimadingiz — seriyani yo'qotmang.`,
@@ -58,7 +58,7 @@ const T = {
     miniDone: (n, c) => `⚡ Mini test done: ${c}/${n} correct.`,
     added: (n, d) => `✅ ${n} card(s) added to <b>«${d}»</b>.`, dups: (l) => `⚠️ Already there, skipped: ${l}`, allDup: (l) => `⚠️ Already in Yodla: ${l}`, undo: '↩ Undo', undone: '↩ Undone.',
     aiThinking: '🤖 AI is making cards…', aiPreview: (n) => `🤖 ${n} card(s) ready. Add them?`, addOk: '✅ Add', addNo: '❌ No', cancelled: 'Cancelled.',
-    aiOff: 'AI is not enabled on the server. Type the word as <code>apple - olma</code>.', aiFail: (e) => `AI error: ${e}`, aiBusy: 'AI is very busy right now. Please try again in a minute.', needPremium: 'The Telegram bot is part of Yodla Premium. Get Premium in the Yodla Android app (Profile → Premium) and continue here.', aiLimit: (n) => `Today's AI limit is used up (${n}). It resets tomorrow, or get Yodla Premium for 300 a day. You can still type <code>apple - olma</code>.`,
+    aiOff: 'AI is not enabled on the server. Type the word as <code>apple - olma</code>.', aiFail: (e) => `AI error: ${e}`, aiBusy: 'AI is very busy right now. Please try again in a minute.', aiLimit: (n) => `Today's AI limit is used up (${n}). It resets tomorrow. You can still type <code>apple - olma</code>.`,
     reportPick: '📊 Which report?', pdf: '📄 PDF report', xlsx: '📗 Excel (all cards)', docx: '📝 Word (hard words)', week: '7 days', month: '30 days', preparing: '⏳ Preparing…',
     remind: (n) => `🔔 <b>${n}</b> cards are waiting. Take 5 minutes!`,
     streakSave: (n) => `🔥 Your streak is <b>${n}</b> days! You haven't studied today — don't lose it.`,
@@ -83,7 +83,7 @@ const T = {
     miniDone: (n, c) => `⚡ Мини-тест: ${c}/${n} верно.`,
     added: (n, d) => `✅ Добавлено карточек: ${n} в <b>«${d}»</b>.`, dups: (l) => `⚠️ Уже есть, пропущены: ${l}`, allDup: (l) => `⚠️ Уже есть в Yodla: ${l}`, undo: '↩ Отменить', undone: '↩ Отменено.',
     aiThinking: '🤖 ИИ делает карточки…', aiPreview: (n) => `🤖 Готово карточек: ${n}. Добавить?`, addOk: '✅ Добавить', addNo: '❌ Не надо', cancelled: 'Отменено.',
-    aiOff: 'ИИ не включён на сервере. Напишите слово как <code>apple - яблоко</code>.', aiFail: (e) => `Ошибка ИИ: ${e}`, aiBusy: 'ИИ сейчас перегружен. Попробуйте через минуту.', needPremium: 'Telegram-бот входит в Yodla Premium. Оформите Premium в Android-приложении Yodla (Профиль → Premium) и продолжайте здесь.', aiLimit: (n) => `Дневной лимит ИИ исчерпан (${n}). Завтра снова, или Yodla Premium — 300 в день. Можно писать <code>apple - яблоко</code>.`,
+    aiOff: 'ИИ не включён на сервере. Напишите слово как <code>apple - яблоко</code>.', aiFail: (e) => `Ошибка ИИ: ${e}`, aiBusy: 'ИИ сейчас перегружен. Попробуйте через минуту.', aiLimit: (n) => `Дневной лимит ИИ исчерпан (${n}). Завтра снова. Можно писать <code>apple - яблоко</code>.`,
     reportPick: '📊 Какой отчёт нужен?', pdf: '📄 Отчёт PDF', xlsx: '📗 Excel (все карточки)', docx: '📝 Word (трудные слова)', week: '7 дней', month: '30 дней', preparing: '⏳ Готовлю…',
     remind: (n) => `🔔 Вас ждут <b>${n}</b> карточек. Уделите 5 минут!`,
     streakSave: (n) => `🔥 Ваша серия — <b>${n}</b> дн.! Сегодня вы ещё не занимались — не потеряйте её.`,
@@ -333,7 +333,7 @@ async function addFromText(link, t, chatId, text) {
 
 async function aiCards(link, t, chatId, { text, media }) {
   if (!aiConfigured()) return send(chatId, t.aiOff);
-  try { await useAi(link.user_id); } catch (e) { if (e instanceof LimitError) return send(chatId, t.aiLimit(e.info.limit)); throw e; }
+  try { await useAi(link.user_id, aiCost((text ?? '').length) + (media ? 2 : 0)); } catch (e) { if (e instanceof LimitError) return send(chatId, t.aiLimit(e.info.limit)); throw e; }
   const wait = await send(chatId, t.aiThinking);
   try {
     const lang = { uz: 'Uzbek', ru: 'Russian', en: 'English' }[link.lang ?? 'uz'];
@@ -671,7 +671,6 @@ async function onMessage(m) {
     return send(chatId, tt.hello(esc(link.name?.split(' ')[0])), await menuKb(link, tt));
   }
   if (!link) return send(chatId, t.notLinked, kb([appButton(t)]));
-  if (!(await isPremium(link.user_id))) return send(chatId, t.needPremium, kb([appButton(t)]));
 
   const input = link.state?.input;
   if (c && input) await setInput(link.user_id, null); // any command cancels a pending question
@@ -729,7 +728,6 @@ async function onCallback(cb) {
   const link = await linkOf(chatId);
   const t = T[langOf(link, cb.from)];
   if (!link) return send(chatId, t.notLinked, kb([appButton(t)]));
-  if (!(await isPremium(link.user_id))) return send(chatId, t.needPremium, kb([appButton(t)]));
   const [k, a, b, c] = cb.data.split(':');
   const uid = link.user_id, msg = cb.message;
   // ids in buttons are checked against the user's own rows in every query; reject anything malformed early
@@ -900,7 +898,6 @@ export async function tick(now = new Date()) {
   const time = hhmm(now), today = dayKey(now);
   for (const r of rows) {
     const link = { ...r, prefs: { ...DEFAULT_PREFS, ...r.prefs } };
-    if (!(await isPremium(r.user_id))) continue; // reminders / reports are part of Premium too
     const s = (await q('select data from user_settings where user_id=$1', [r.user_id])).rows[0]?.data ?? {};
     const t = T[s.lang] ?? T.uz;
     const sent = r.state?.sent ?? {};

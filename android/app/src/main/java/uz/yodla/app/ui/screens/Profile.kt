@@ -96,7 +96,6 @@ fun ProfileScreen(nav: NavHostController) {
                 Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.syncNow))
             }
         }
-        if (user?.guest != true) PremiumBanner(nav)
         TelegramCard()
         ClaudeCard(nav)
         NavRow(Icons.Rounded.BarChart, Brand, stringResource(R.string.stats)) { nav.go("stats") }
@@ -326,14 +325,13 @@ fun ServerScreen(nav: NavHostController) {
 /** Connect the account to @yodlaPro_bot: study, reminders and reports in Telegram. */
 @Composable
 private fun ClaudeCard(nav: NavHostController) {
-    val plan by Graph.billing.plan.collectAsState()
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var active by remember { mutableStateOf<Boolean?>(null) }
     var url by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var warn by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { active = Graph.remote.claudeActive(); Graph.billing.refresh() }
+    LaunchedEffect(Unit) { active = Graph.remote.claudeActive() }
     val a = active ?: return
     fun copy(u: String) {
         (ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("Yodla · Claude", u))
@@ -357,7 +355,6 @@ private fun ClaudeCard(nav: NavHostController) {
             }
             if (url.isEmpty()) {
                 if (a) FilledTonalButton({ warn = true }, enabled = !busy) { Text(stringResource(R.string.claudeNew)) }
-                else if (plan.loaded && !plan.premium) Button({ nav.go("premium") }) { Icon(Icons.Rounded.WorkspacePremium, null, Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text("Premium") }
                 else Button({ create() }, enabled = !busy) { Text(stringResource(R.string.claudeCreate)) }
             }
         }

@@ -12,7 +12,6 @@ import type { Theme } from '../lib/types';
 import { Brain, FlipHorizontal2 } from 'lucide-react';
 import { TelegramCard } from '../components/TelegramCard';
 import { ClaudeCard } from '../components/ClaudeCard';
-import { PremiumBanner } from './Premium';
 import { ALGORITHMS } from '../lib/srs';
 
 export function Profile() {
@@ -62,7 +61,6 @@ export function Profile() {
         </div>
       )}
       {user.guest && <Button block icon={<UserPlus size={18} />} onClick={() => setUpOpen(true)}>{t('createAccount')}</Button>}
-      {user.mode === 'cloud' && !user.guest && <PremiumBanner />}
       <TelegramCard />
       <ClaudeCard />
 

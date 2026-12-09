@@ -108,7 +108,6 @@ fun CardEditScreen(nav: NavHostController, id: String, deckArg: String?, typeArg
     }
 
     fun save(again: Boolean, force: Boolean = false) {
-        if (card == null && uz.yodla.app.data.FreeLimits.createLeft(d) <= 0) { uz.yodla.app.data.Paywall.ask.value = "create"; return }
         val e = mutableMapOf<String, String>()
         if (deckId.isBlank()) e["deck"] = sDeck
         when (type) {

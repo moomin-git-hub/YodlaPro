@@ -4,7 +4,6 @@ import { ArrowLeft, ImagePlus, Trash2, X, Bookmark, AlertTriangle } from 'lucide
 import { useData, addCards, addOcclusion, saveOcclusionNote, occOf, updateCard, deleteCards, noteOf, hasReverse, saveBasicNote, getData, findDuplicate, type OccMask } from '../lib/store';
 import { Repeat } from 'lucide-react';
 import { useT } from '../lib/i18n';
-import { createLeft, askPremium } from '../lib/premium';
 import { compressImage, cx } from '../lib/util';
 import { storeImage } from '../lib/api';
 import { formatDuration } from '../lib/srs';
@@ -81,7 +80,6 @@ export function CardEditor() {
   const dup = useMemo(() => (kind === 'occlusion' ? null : findDuplicate(f.front, card ? card.noteId || card.id : null)), [f.front, kind, card, d.cards]);
   const save = async (again: boolean) => {
     if (!validate()) return;
-    if (!card && createLeft() <= 0) { askPremium('create'); return; } // free plan: 20 new cards a day
     if (!card && dup && !(await confirmDialog(t('duplicateAsk', { q: plainText(f.front), d: dup.deck?.title ?? '' }), { ok: t('addAnyway'), cancel: t('cancel') }))) return;
     localStorage.setItem('yodla:lastDeck', deckId);
     if (card) {

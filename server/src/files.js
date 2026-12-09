@@ -4,7 +4,7 @@ import { q } from './db.js';
 import { requireAuth } from './auth.js';
 import { putObject, signedGetUrl, deleteObject, storageEnabled } from './storage.js';
 import { rateLimit } from './util.js';
-import { checkStorage, LimitError, limitResponse } from './premium.js';
+import { checkStorage, LimitError, limitResponse } from './limits.js';
 
 const IMAGE_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' };
 const UPLOAD_TYPES = { 'application/pdf': 'pdf', 'text/plain': 'txt', 'text/markdown': 'md' };
@@ -106,7 +106,7 @@ export async function importImage(userId, src, base) {
   const mime = sniff(buf);
   if (!mime) throw new Error('The link is not a JPEG, PNG, WebP or GIF image');
   if (!storageEnabled) throw new Error('Image storage is not configured');
-  try { await checkStorage(userId, buf.length); } catch (e) { if (e instanceof LimitError) throw new Error('Storage is full (Yodla Premium gives 5 GB)'); throw e; }
+  try { await checkStorage(userId, buf.length); } catch (e) { if (e instanceof LimitError) throw new Error('Image storage is full'); throw e; }
   const id = crypto.randomUUID();
   const key = `users/${userId}/images/${id}.${IMAGE_TYPES[mime]}`;
   await putObject(key, buf, mime);

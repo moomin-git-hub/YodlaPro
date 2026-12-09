@@ -16,7 +16,6 @@ import { Explore, PublicDeckPage } from './pages/Explore';
 import { Create } from './pages/Create';
 import { ImportPage } from './pages/Import';
 import { Profile } from './pages/Profile';
-import { PremiumPage, LimitHost } from './pages/Premium';
 import { Stats } from './pages/Stats';
 import { SearchPage } from './pages/Search';
 import { AuthPage, SetNewPassword } from './pages/Auth';
@@ -110,7 +109,7 @@ export function App() {
   useEffect(() => { document.documentElement.lang = data.settings.lang; }, [data.settings.lang]);
 
   if (user === undefined || !loaded) return <Splash />;
-  const hosts = <><ToastHost /><ConfirmHost /><LimitHost /></>;
+  const hosts = <><ToastHost /><ConfirmHost /></>;
   if (recovery) return <>{hosts}<SetNewPassword onDone={() => setRecovery(false)} /></>;
   if (!user) {
     if (!seenIntro) return <>{hosts}<Onboarding onDone={() => { ls.set('yodla:intro', true); setSeenIntro(true); }} /></>;
@@ -141,7 +140,6 @@ export function App() {
             <Route path="create/import" element={<ImportPage />} />
             <Route path="profile" element={<Profile />} />
             <Route path="stats" element={<Stats />} />
-            <Route path="premium" element={<PremiumPage />} />
             <Route path="activity" element={<Activity />} />
             <Route path="search" element={<SearchPage />} />
             <Route path="home" element={<Navigate to="/" replace />} />

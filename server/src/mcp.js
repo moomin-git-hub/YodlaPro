@@ -15,7 +15,6 @@ import {
   todayData, reportData, updateSettings, settingsOf, labels, presetFor, isUuid, toCard, splitDuplicates,
 } from './cards.js';
 import { importImage } from './files.js';
-import { isPremium } from './premium.js';
 
 const PUBLIC_URL = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || 'https://yodla.onrender.com').replace(/\/$/, '');
 const hash = (token) => createHash('sha256').update(String(token)).digest('hex');
@@ -31,7 +30,6 @@ async function userOfToken(token) {
 const plain = (h) => String(h ?? '').replace(/<br\s*\/?>|<\/(p|div|li|h\d)>/gi, '\n').replace(/<[^>]+>/g, '')
   .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&').trim();
 const out = (data) => ({ content: [{ type: 'text', text: JSON.stringify(data, null, 1) }] });
-const PREMIUM_ONLY = 'The Yodla connector for Claude / ChatGPT / Gemini is part of Yodla Premium. Tell the user they can get Premium in the Yodla Android app (Profile → Premium); their cards are safe and the connector will work again right after subscribing.';
 const fail = (message) => ({ content: [{ type: 'text', text: message }], isError: true });
 const cardOut = (c, deckTitle) => ({
   id: c.id, deck: deckTitle ?? c.deckTitle, question: plain(c.front), answer: plain(c.back), example: plain(c.example), explanation: plain(c.explanation), image: c.image || undefined,
@@ -88,13 +86,10 @@ function buildServer(userId, reg) {
     },
   );
 
-  // the Claude / ChatGPT / Gemini connector is a Premium feature: every tool checks the plan first
-  const orig = server.registerTool.bind(server);
-  server.registerTool = (name, cfg, run) => {
-    const guarded = async (args, extra) => (userId && !(await isPremium(userId)) ? fail(PREMIUM_ONLY) : run(args, extra));
-    reg?.push({ name, description: cfg.description, shape: cfg.inputSchema ?? {}, run: guarded });
-    return orig(name, cfg, guarded);
-  };
+  if (reg) {
+    const orig = server.registerTool.bind(server);
+    server.registerTool = (name, cfg, run) => { reg.push({ name, description: cfg.description, shape: cfg.inputSchema ?? {}, run }); return orig(name, cfg, run); };
+  }
 
   server.registerTool('list_decks', {
     title: 'List decks', description: 'All of the user\'s decks (with subdecks), card counts and how many reviews are due today.',

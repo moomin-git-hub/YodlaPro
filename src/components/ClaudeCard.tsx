@@ -3,8 +3,6 @@ import { Copy, Sparkles, Trash2, RefreshCw } from 'lucide-react';
 import { api, cloudEnabled, getToken } from '../lib/api';
 import { useT } from '../lib/i18n';
 import { Button, confirmDialog, toast } from './ui';
-import { Link } from 'react-router-dom';
-import { usePlan } from '../lib/premium';
 
 /**
  * Profile card: a personal Claude connector link (remote MCP server). Pasted into Claude as a custom connector,
@@ -15,7 +13,6 @@ export function ClaudeCard() {
   const [st, setSt] = useState<{ active: boolean; createdAt: number | null } | null>(null);
   const [url, setUrl] = useState('');
   const [busy, setBusy] = useState(false);
-  const plan = usePlan();
   const load = () => api<{ active: boolean; createdAt: number | null }>('/claude').then(setSt).catch(() => setSt(null));
   useEffect(() => { if (cloudEnabled && getToken()) load(); }, []);
   if (!st) return null;
@@ -36,8 +33,7 @@ export function ClaudeCard() {
         </div>
         {st.active && !url
           ? <Button size="sm" variant="soft" icon={<RefreshCw size={14} />} loading={busy} onClick={create}>{t('claudeNew')}</Button>
-          : !url && (plan && !plan.premium ? <Link to="/premium"><Button size="sm" icon={<Sparkles size={14} />}>Premium</Button></Link>
-            : <Button size="sm" icon={<Sparkles size={14} />} loading={busy} onClick={create}>{t('claudeCreate')}</Button>)}
+          : !url && <Button size="sm" icon={<Sparkles size={14} />} loading={busy} onClick={create}>{t('claudeCreate')}</Button>}
       </div>
       {url && (
         <div className="space-y-2">
