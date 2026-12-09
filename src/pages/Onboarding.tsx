@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Brain, CalendarClock, Sparkles, Check } from 'lucide-react';
+import { Brain, CalendarClock, Sparkles, Check, Sprout, BookOpen, Flame, Rocket } from 'lucide-react';
 import { useT, LANGS } from '../lib/i18n';
 import { updateSettings, useData } from '../lib/store';
 import { Button } from '../components/ui';
@@ -54,7 +54,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
 export function GoalSetup() {
   const { t } = useT();
   const [goal, setGoal] = useState(20);
-  const opts = [{ n: 10, l: t('casual'), e: '🌱' }, { n: 20, l: t('regular'), e: '📘' }, { n: 40, l: t('serious'), e: '🔥' }, { n: 80, l: t('intense'), e: '🚀' }];
+  const opts = [{ n: 10, l: t('casual'), I: Sprout, c: 'bg-emerald-500' }, { n: 20, l: t('regular'), I: BookOpen, c: 'bg-sky-500' }, { n: 40, l: t('serious'), I: Flame, c: 'bg-orange-500' }, { n: 80, l: t('intense'), I: Rocket, c: 'bg-violet-500' }];
   return (
     <div className="mx-auto flex min-h-full max-w-md flex-col px-6 pb-[calc(2.5rem+env(safe-area-inset-bottom))] pt-12">
       <h1 className="text-[28px] font-extrabold tracking-tight">{t('pickGoal')}</h1>
@@ -63,7 +63,7 @@ export function GoalSetup() {
         {opts.map((o) => (
           <button key={o.n} onClick={() => setGoal(o.n)} aria-pressed={goal === o.n}
             className={cx('flex w-full items-center gap-4 rounded-3xl border-2 p-4 text-left transition active:scale-[.98]', goal === o.n ? 'border-brand-500 bg-brand-50 dark:bg-brand-500/10' : 'card-surface border-transparent')}>
-            <span className="text-3xl">{o.e}</span>
+            <span className={cx('grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-white', o.c)}><o.I size={24} strokeWidth={2.2} /></span>
             <span className="flex-1"><span className="block font-bold">{o.l}</span><span className="text-sm opacity-60">{o.n} {t('cards')} / {t('day')}</span></span>
             {goal === o.n && <span className="grid h-7 w-7 place-items-center rounded-full bg-brand-500 text-white"><Check size={16} /></span>}
           </button>

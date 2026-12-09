@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
+import { CoverGlyph, coverKey } from '../lib/icons';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ImagePlus, Trash2 } from 'lucide-react';
 import { useData, saveDeck, deleteDeck, deckTree } from '../lib/store';
@@ -61,7 +62,7 @@ export function DeckEditor() {
       <div className="grid grid-cols-2 gap-3">
         <Field label={t('category')}>
           <select className="input" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>
-            {CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.emoji} {t(c.key)}</option>)}
+            {CATEGORIES.map((c) => <option key={c.id} value={c.id}>{t(c.key)}</option>)}
           </select>
         </Field>
         <Field label={t('folder')}>
@@ -77,13 +78,13 @@ export function DeckEditor() {
           setF({ ...f, parentId: e.target.value || null, folderId: p ? p.folderId : f.folderId });
         }}>
           <option value="">{t('noParent')}</option>
-          {d.decks.filter((x) => !existing || !deckTree(existing.id, d.decks).includes(x.id)).map((x) => <option key={x.id} value={x.id}>{x.cover} {x.title}</option>)}
+          {d.decks.filter((x) => !existing || !deckTree(existing.id, d.decks).includes(x.id)).map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
         </select>
       </Field>
       <Field label={t('cover')}>
         <div className="card-surface rounded-3xl p-3">
           <div className="grid grid-cols-8 gap-1">
-            {EMOJIS.map((e) => <button type="button" key={e} onClick={() => setF({ ...f, cover: e })} aria-pressed={f.cover === e} className={cx('grid aspect-square place-items-center rounded-xl text-xl transition', f.cover === e ? 'bg-brand-100 ring-2 ring-brand-500 dark:bg-brand-500/20' : 'hover:bg-ink-900/5')}>{e}</button>)}
+            {EMOJIS.map((e) => <button type="button" key={e} onClick={() => setF({ ...f, cover: e })} aria-pressed={coverKey(f.cover) === e} className={cx('grid aspect-square place-items-center rounded-xl transition', coverKey(f.cover) === e ? 'bg-brand-100 text-brand-600 ring-2 ring-brand-500 dark:bg-brand-500/20 dark:text-brand-300' : 'opacity-70 hover:bg-ink-900/5 hover:opacity-100 dark:hover:bg-white/5')}><CoverGlyph cover={e} size={22} /></button>)}
           </div>
           <div className="mt-3 flex gap-2">
             {Object.entries(COLORS).map(([k, v]) => <button type="button" key={k} aria-label={k} aria-pressed={f.color === k} onClick={() => setF({ ...f, color: k })} className={cx('h-8 flex-1 rounded-xl bg-gradient-to-br transition', v, f.color === k && 'ring-2 ring-ink-900 ring-offset-2 dark:ring-white dark:ring-offset-ink-800')} />)}

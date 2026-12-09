@@ -393,7 +393,7 @@ private fun SmallIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, lab
 @Composable
 private fun CaughtUp(onBack: () -> Unit, onPractice: () -> Unit, canPractice: Boolean, moreCount: Int, onMore: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Text("🎉", fontSize = 56.sp)
+        Box(Modifier.size(84.dp).clip(RoundedCornerShape(28.dp)).background(Emerald), contentAlignment = Alignment.Center) { Icon(Icons.Rounded.EmojiEvents, null, tint = Color.White, modifier = Modifier.size(44.dp)) }
         Spacer(Modifier.height(12.dp))
         Text(stringResource(R.string.allCaughtUp), style = MaterialTheme.typography.headlineSmall)
         Text(stringResource(R.string.allCaughtUpSub), style = Muted, textAlign = TextAlign.Center)

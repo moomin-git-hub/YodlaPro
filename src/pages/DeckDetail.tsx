@@ -9,7 +9,7 @@ import { useData, updateCard, deleteCards, moveCards, resetProgress, updateSetti
 import { DeckTree } from '../components/DeckTree';
 import { plainText, clozeHtml } from '../lib/rich';
 import { RichView } from '../components/RichEditor';
-import { FolderTree, CornerLeftUp, Repeat } from 'lucide-react';
+import { FolderTree, CornerLeftUp, Repeat, Snowflake } from 'lucide-react';
 import { todayCount } from '../lib/queue';
 import { useT } from '../lib/i18n';
 import { deckStats } from '../lib/stats';
@@ -202,7 +202,7 @@ function CardRow({ c, rev, sel, toggle, onOpen, onMenu }: { c: Card; rev?: Card;
       {sel && <span className={cx('grid h-6 w-6 shrink-0 place-items-center rounded-lg border-2', sel.has(c.id) ? 'border-brand-500 bg-brand-500 text-white' : 'border-ink-900/20 dark:border-white/20')}>{sel.has(c.id) && '✓'}</span>}
       {c.image && <img src={c.image} alt="" className="h-11 w-11 shrink-0 rounded-xl object-cover" />}
       <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-1.5 text-[15px] font-bold">{c.frozen && <span>❄</span>}<span className="truncate">{plainText(c.cardType === 'reverse' ? c.back : c.front) || (c.cardType === 'occlusion' ? t('imageOcclusion') : '🖼')}</span>{(rev || c.cardType === 'reverse') && <span title={t('alsoReversed')} aria-label={t('alsoReversed')} className="inline-flex shrink-0 items-center rounded-md bg-brand-500/12 p-1 text-brand-600 dark:text-brand-300"><Repeat size={12} strokeWidth={3} /></span>}</p>
+        <p className="flex items-center gap-1.5 text-[15px] font-bold">{c.frozen && <Snowflake size={14} className="shrink-0 text-sky-500" />}<span className="truncate">{plainText(c.cardType === 'reverse' ? c.back : c.front) || (c.cardType === 'occlusion' ? t('imageOcclusion') : t('image'))}</span>{(rev || c.cardType === 'reverse') && <span title={t('alsoReversed')} aria-label={t('alsoReversed')} className="inline-flex shrink-0 items-center rounded-md bg-brand-500/12 p-1 text-brand-600 dark:text-brand-300"><Repeat size={12} strokeWidth={3} /></span>}</p>
         <p className="truncate text-sm opacity-60">{plainText(c.cardType === 'reverse' ? c.front : c.back)}</p>
         <p className="mt-1 flex items-center gap-1.5 text-[11px] font-semibold opacity-60">
           <span className={cx('h-1.5 w-1.5 rounded-full', status[1])} />{t(status[0] as 'newCards')}

@@ -69,7 +69,7 @@ fun ExploreScreen(nav: NavHostController) {
         item {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 item { YChip(stringResource(R.string.all), cat == "all", { cat = "all" }) }
-                items(CATEGORIES.filter { (c, _) -> list?.any { it.category == c } == true }) { (c, e) -> YChip("$e ${stringResource(catLabel(c))}", cat == c, { cat = c }) }
+                items(CATEGORIES.filter { (c, _) -> list?.any { it.category == c } == true }) { (c, _) -> YChip(stringResource(catLabel(c)), cat == c, { cat = c }, leading = { CoverGlyph(CATEGORY_ICONS[c], 16.dp, if (cat == c) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurfaceVariant) }) }
             }
         }
         if (list == null) items(4) { Box(Modifier.fillMaxWidth().height(120.dp).clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))) }

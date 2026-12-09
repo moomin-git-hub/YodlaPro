@@ -179,7 +179,7 @@ export function Study() {
   if (empty) {
     return (
       <div className="mx-auto flex min-h-full max-w-md flex-col items-center justify-center px-6 text-center">
-        <div className="mb-5 grid h-20 w-20 place-items-center rounded-[28px] bg-emerald-100 text-4xl dark:bg-emerald-500/15">🎉</div>
+        <div className="mb-5 grid h-20 w-20 place-items-center rounded-[28px] bg-emerald-500 text-white shadow-lg shadow-emerald-500/30"><Trophy size={38} strokeWidth={2.2} /></div>
         <h1 className="text-2xl font-extrabold">{t('allCaughtUp')}</h1>
         <p className="mt-2 opacity-60">{t('allCaughtUpSub')}</p>
         <div className="mt-8 flex w-full gap-3">

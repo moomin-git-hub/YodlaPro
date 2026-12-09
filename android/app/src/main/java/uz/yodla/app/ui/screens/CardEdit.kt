@@ -141,7 +141,7 @@ fun CardEditScreen(nav: NavHostController, id: String, deckArg: String?, typeArg
         }
 
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Dropdown(stringResource(R.string.chooseDeck), deckId, d.decks.map { it.id to "${it.cover} ${it.title}" }, { deckId = it }, Modifier.weight(1f))
+            Dropdown(stringResource(R.string.chooseDeck), deckId, d.decks.map { it.id to it.title }, { deckId = it }, Modifier.weight(1f))
             Spacer(Modifier.width(8.dp))
             OutlinedButton({ nav.navigate("deckEdit/new") }, shape = RoundedCornerShape(14.dp)) { Text(stringResource(R.string.orCreateNew)) }
         }

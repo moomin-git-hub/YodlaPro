@@ -67,7 +67,7 @@ fun HomeScreen(nav: NavHostController) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(greet, style = Muted)
-                    Text("${d.session.user?.name?.ifBlank { null } ?: stringResource(R.string.learner)} 👋", style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(d.session.user?.name?.ifBlank { null } ?: stringResource(R.string.learner), style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 IconButton({ nav.go("search") }) { Icon(Icons.Rounded.Search, stringResource(R.string.search)) }
                 YCard(onClick = { nav.go("activity") }, padding = 10.dp, shape = RoundedCornerShape(16.dp)) {
@@ -105,7 +105,7 @@ fun HomeScreen(nav: NavHostController) {
                             Text("${stringResource(if (s.today.first > 0) R.string.continueStudying else R.string.startStudying)} · $toStudy", fontWeight = FontWeight.ExtraBold)
                         }
                         d.cards.isNotEmpty() -> Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = 0.16f)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("🎉", fontSize = 22.sp); Spacer(Modifier.width(10.dp))
+                            Icon(Icons.Rounded.Celebration, null, tint = Emerald, modifier = Modifier.size(24.dp)); Spacer(Modifier.width(10.dp))
                             Column { Text(stringResource(R.string.allCaughtUp), color = Color.White, fontWeight = FontWeight.Bold); Text(stringResource(R.string.allCaughtUpSub), color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall) }
                         }
                         else -> Button({ nav.go(uz.yodla.app.Routes.CREATE) }, Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(18.dp), colors = ButtonDefaults.buttonColors(Color.White, BrandDark)) {

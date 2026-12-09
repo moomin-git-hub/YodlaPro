@@ -103,7 +103,7 @@ export function CardEditor() {
         <div className="flex gap-2">
           <select className={cx('input', errs.deck && 'err')} value={deckId} onChange={(e) => setDeckId(e.target.value)}>
             <option value="">{t('selectDeck')}</option>
-            {d.decks.map((x) => <option key={x.id} value={x.id}>{x.cover} {x.title}</option>)}
+            {d.decks.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
           </select>
           <Button type="button" variant="secondary" className="shrink-0" onClick={() => nav(`/deck/new?return=${encodeURIComponent('/card/new')}`)}>{t('orCreateNew')}</Button>
         </div>

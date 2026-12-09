@@ -54,7 +54,7 @@ export function SearchPage() {
                   <li key={c.id}><Link to={`/card/${c.id}/edit`} className="card-surface block rounded-2xl p-3.5">
                     <p className="flex items-center gap-1.5 font-bold"><Hl text={plainText(c.front)} q={q.trim()} />{rev && <span title={t('alsoReversed')} className="inline-flex shrink-0 rounded-md bg-brand-500/12 p-1 text-brand-600 dark:text-brand-300"><Repeat size={12} strokeWidth={3} /></span>}</p>
                     <p className="line-clamp-2 text-sm opacity-65"><Hl text={plainText(c.back)} q={q.trim()} /></p>
-                    <p className="mt-1 text-[11px] font-semibold opacity-45">{deckOf(c.deckId)?.cover} {deckOf(c.deckId)?.title}</p>
+                    <p className="mt-1 text-[11px] font-semibold opacity-45">{deckOf(c.deckId)?.title}</p>
                   </Link></li>
                 ))}</ul>
               </section>

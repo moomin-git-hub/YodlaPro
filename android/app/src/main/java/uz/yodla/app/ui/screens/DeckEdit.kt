@@ -85,17 +85,18 @@ fun DeckEditScreen(nav: NavHostController, id: String, folderArg: String?, paren
         YField(f.title, { f = f.copy(title = it.take(100)); err = null }, stringResource(R.string.title), error = err, placeholder = stringResource(R.string.deckTitlePh))
         YField(f.description, { f = f.copy(description = it.take(500)) }, stringResource(R.string.description), placeholder = stringResource(R.string.deckDescPh), minLines = 2)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Dropdown(stringResource(R.string.category), f.category, CATEGORIES.map { (c, e) -> c to "$e ${ctx.getString(catLabel(c))}" }, { f = f.copy(category = it) }, Modifier.weight(1f))
-            Dropdown(stringResource(R.string.folder), f.folderId, listOf<Pair<String?, String>>(null to ctx.getString(R.string.noFolder)) + d.folders.map { it.id to "${it.emoji} ${it.name}" }, { f = f.copy(folderId = it) }, Modifier.weight(1f))
+            Dropdown(stringResource(R.string.category), f.category, CATEGORIES.map { (c, _) -> c to ctx.getString(catLabel(c)) }, { f = f.copy(category = it) }, Modifier.weight(1f))
+            Dropdown(stringResource(R.string.folder), f.folderId, listOf<Pair<String?, String>>(null to ctx.getString(R.string.noFolder)) + d.folders.map { it.id to it.name }, { f = f.copy(folderId = it) }, Modifier.weight(1f))
         }
         val blocked = remember(existing?.id, d.decks) { existing?.let { repo.tree(it.id, d.decks).toSet() } ?: emptySet() }
-        Dropdown(stringResource(R.string.parentDeck), f.parentId, listOf<Pair<String?, String>>(null to ctx.getString(R.string.noParent)) + d.decks.filter { it.id !in blocked }.map { it.id to "${it.cover} ${it.title}" },
+        Dropdown(stringResource(R.string.parentDeck), f.parentId, listOf<Pair<String?, String>>(null to ctx.getString(R.string.noParent)) + d.decks.filter { it.id !in blocked }.map { it.id to it.title },
             { p -> f = f.copy(parentId = p, folderId = d.deck(p)?.folderId ?: f.folderId) })
         Text(stringResource(R.string.cover), style = MaterialTheme.typography.labelLarge)
         YCard(Modifier.fillMaxWidth(), padding = 12.dp) {
             LazyVerticalGrid(GridCells.Fixed(8), Modifier.height(96.dp), userScrollEnabled = false) {
                 items(EMOJIS) { e ->
-                    Box(Modifier.aspectRatio(1f).clip(RoundedCornerShape(10.dp)).background(if (e == f.cover) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface).clickable { f = f.copy(cover = e) }, contentAlignment = Alignment.Center) { Text(e, fontSize = 20.sp) }
+                    val on = e == coverKey(f.cover)
+                    Box(Modifier.aspectRatio(1f).clip(RoundedCornerShape(12.dp)).background(if (on) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface).clickable { f = f.copy(cover = e) }, contentAlignment = Alignment.Center) { CoverGlyph(e, 22.dp, if (on) Brand else MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
             }
             Spacer(Modifier.height(10.dp))

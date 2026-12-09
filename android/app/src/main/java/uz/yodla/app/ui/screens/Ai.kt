@@ -93,7 +93,7 @@ fun AiScreen(nav: NavHostController, deckArg: String?) {
                 item { PageHeader(stringResource(R.string.reviewGenerated, list.size), onBack = { drafts = null }) { TextButton({ sel = if (sel.size == list.size) emptySet() else list.indices.toSet() }) { Text(stringResource(R.string.all)) } } }
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Dropdown(stringResource(R.string.chooseDeck), deckId, d.decks.map { it.id to "${it.cover} ${it.title}" }, { deckId = it }, Modifier.weight(1f))
+                        Dropdown(stringResource(R.string.chooseDeck), deckId, d.decks.map { it.id to it.title }, { deckId = it }, Modifier.weight(1f))
                         Spacer(Modifier.width(8.dp))
                         OutlinedButton({ nav.navigate("deckEdit/new") }, shape = RoundedCornerShape(14.dp)) { Text(stringResource(R.string.orCreateNew)) }
                     }
@@ -184,7 +184,7 @@ fun ImportScreen(nav: NavHostController, deckArg: String?) {
     Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         PageHeader(stringResource(R.string.importTitle), onBack = { nav.popBackStack() })
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Dropdown(stringResource(R.string.chooseDeck), deckId, d.decks.map { it.id to "${it.cover} ${it.title}" }, { deckId = it }, Modifier.weight(1f))
+            Dropdown(stringResource(R.string.chooseDeck), deckId, d.decks.map { it.id to it.title }, { deckId = it }, Modifier.weight(1f))
             Spacer(Modifier.width(8.dp))
             OutlinedButton({ nav.navigate("deckEdit/new") }, shape = RoundedCornerShape(14.dp)) { Text(stringResource(R.string.orCreateNew)) }
         }

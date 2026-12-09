@@ -2,6 +2,7 @@ import { createPortal } from 'react-dom';
 import { useEffect, useRef, useState, useSyncExternalStore, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { X, Check, AlertCircle } from 'lucide-react';
 import { cx } from '../lib/util';
+import { CoverGlyph } from '../lib/icons';
 import { COLORS } from '../lib/catalog';
 
 type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'soft'; size?: 'sm' | 'md' | 'lg'; icon?: ReactNode; loading?: boolean; block?: boolean };
@@ -150,9 +151,9 @@ export function Bars({ values, labels, height = 120, highlightLast = true, forma
 }
 
 export function DeckCover({ cover, color, image, size = 'md' }: { cover: string; color: string; image?: string; size?: 'sm' | 'md' | 'lg' }) {
-  const s = size === 'sm' ? 'h-11 w-11 text-xl rounded-xl' : size === 'lg' ? 'h-20 w-20 text-4xl rounded-3xl' : 'h-14 w-14 text-2xl rounded-2xl';
+  const s = size === 'sm' ? 'h-11 w-11 rounded-[14px]' : size === 'lg' ? 'h-20 w-20 rounded-[26px]' : 'h-14 w-14 rounded-[18px]';
   if (image) return <img src={image} alt="" className={cx(s, 'shrink-0 object-cover')} />;
-  return <div className={cx(s, 'grid shrink-0 place-items-center bg-gradient-to-br shadow-inner', COLORS[color] ?? COLORS.violet)}><span className="drop-shadow-sm">{cover}</span></div>;
+  return <div className={cx(s, 'grid shrink-0 place-items-center bg-gradient-to-b text-white shadow-[inset_0_1px_0_rgba(255,255,255,.25),0_2px_6px_-2px_rgba(0,0,0,.25)]', COLORS[color] ?? COLORS.violet)}><CoverGlyph cover={cover} size={size === 'sm' ? 20 : size === 'lg' ? 36 : 26} /></div>;
 }
 
 export function Empty({ icon, title, sub, action }: { icon: ReactNode; title: string; sub?: string; action?: ReactNode }) {

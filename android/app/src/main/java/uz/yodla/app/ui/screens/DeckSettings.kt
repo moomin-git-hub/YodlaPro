@@ -169,7 +169,7 @@ fun DeckSettingsScreen(nav: NavHostController, id: String) {
             Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 28.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.moveDeck), style = MaterialTheme.typography.titleLarge)
                 Text(stringResource(R.string.folder), style = MaterialTheme.typography.labelLarge)
-                MoveTarget("🏠", stringResource(R.string.decks), deck.folderId == null && deck.parentId == null) { scope.launch { repo.saveDeck(deck.copy(folderId = null, parentId = null)); moveKids(repo, d, ids, null); sheet = "" } }
+                MoveTarget("i:library", stringResource(R.string.decks), deck.folderId == null && deck.parentId == null) { scope.launch { repo.saveDeck(deck.copy(folderId = null, parentId = null)); moveKids(repo, d, ids, null); sheet = "" } }
                 d.folders.forEach { f -> MoveTarget(f.emoji, f.name, deck.folderId == f.id && deck.parentId == null) { scope.launch { repo.saveDeck(deck.copy(folderId = f.id, parentId = null)); moveKids(repo, d, ids, f.id); sheet = "" } } }
                 Text(stringResource(R.string.parentDeck), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
                 d.decks.filter { it.id !in ids }.forEach { p ->
@@ -196,7 +196,7 @@ fun fmtMin(m: Double) = when { m >= 1440 -> "${(m / 1440).toInt()}d"; m >= 60 ->
 @Composable
 private fun MoveTarget(icon: String, label: String, selected: Boolean, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(if (selected) Brand.copy(alpha = 0.1f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.04f)).clickable(onClick = onClick).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(icon); Spacer(Modifier.width(12.dp)); Text(label, Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+        CoverGlyph(icon, 22.dp, Brand, fallback = "i:folder"); Spacer(Modifier.width(12.dp)); Text(label, Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
         if (selected) Icon(Icons.Rounded.Check, null, tint = Brand)
     }
 }

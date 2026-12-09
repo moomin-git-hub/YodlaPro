@@ -1,22 +1,23 @@
 import type { PublicDeck } from './types';
 import type { Key } from './i18n';
 
-export const CATEGORIES: { id: string; key: Key; emoji: string }[] = [
-  { id: 'general', key: 'catGeneral', emoji: '✨' }, { id: 'languages', key: 'catLanguages', emoji: '🗣️' },
-  { id: 'science', key: 'catScience', emoji: '🔬' }, { id: 'history', key: 'catHistory', emoji: '🏛️' },
-  { id: 'geography', key: 'catGeography', emoji: '🌍' }, { id: 'tech', key: 'catTech', emoji: '💻' },
-  { id: 'math', key: 'catMath', emoji: '➗' }, { id: 'business', key: 'catBusiness', emoji: '🏨' },
-  { id: 'medicine', key: 'catMedicine', emoji: '🩺' }, { id: 'exam', key: 'catExam', emoji: '🎓' },
-  { id: 'arts', key: 'catArts', emoji: '🎨' }, { id: 'other', key: 'catOther', emoji: '📦' },
+export const CATEGORIES: { id: string; key: Key; icon: string }[] = [
+  { id: 'general', key: 'catGeneral', icon: 'i:sparkles' }, { id: 'languages', key: 'catLanguages', icon: 'i:language' },
+  { id: 'science', key: 'catScience', icon: 'i:microscope' }, { id: 'history', key: 'catHistory', icon: 'i:landmark' },
+  { id: 'geography', key: 'catGeography', icon: 'i:globe' }, { id: 'tech', key: 'catTech', icon: 'i:code' },
+  { id: 'math', key: 'catMath', icon: 'i:calc' }, { id: 'business', key: 'catBusiness', icon: 'i:briefcase' },
+  { id: 'medicine', key: 'catMedicine', icon: 'i:health' }, { id: 'exam', key: 'catExam', icon: 'i:cap' },
+  { id: 'arts', key: 'catArts', icon: 'i:palette' }, { id: 'other', key: 'catOther', icon: 'i:box' },
 ];
 export const catKey = (id: string): Key => CATEGORIES.find((c) => c.id === id)?.key ?? 'catOther';
 
+// one hue per colour, like system app icons (a light top → deeper bottom, no rainbow mixes)
 export const COLORS: Record<string, string> = {
-  violet: 'from-violet-500 to-fuchsia-500', blue: 'from-sky-500 to-indigo-500', green: 'from-emerald-500 to-teal-500',
-  orange: 'from-amber-400 to-orange-500', pink: 'from-pink-500 to-rose-500', slate: 'from-slate-600 to-slate-800',
-  lime: 'from-lime-400 to-emerald-500', red: 'from-red-500 to-orange-500',
+  violet: 'from-violet-500 to-violet-600', blue: 'from-sky-500 to-blue-600', green: 'from-emerald-500 to-emerald-600',
+  orange: 'from-orange-400 to-orange-500', pink: 'from-pink-500 to-rose-600', slate: 'from-slate-600 to-slate-700',
+  lime: 'from-lime-500 to-green-600', red: 'from-red-500 to-red-600',
 };
-export const EMOJIS = ['📘', '🧠', '🗣️', '🇬🇧', '🇺🇿', '🇷🇺', '🔬', '🧪', '🌍', '🏛️', '💻', '➗', '🏨', '✈️', '🩺', '🎓', '🎨', '🎵', '⚽', '💡', '📈', '🍳', '🕌', '📜'];
+export { COVERS as EMOJIS } from './icons';
 
 const p = (s: string) => s.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
   const [front, back, example] = l.split(' | ');

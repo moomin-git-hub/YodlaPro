@@ -176,7 +176,7 @@ fun FolderRow(d: AppData, f: Folder, onOpen: () -> Unit, onEdit: () -> Unit, onA
     YCard(Modifier.fillMaxWidth(), onClick = onOpen, padding = 12.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(deckBrush(f.color)), contentAlignment = Alignment.Center) {
-                if (f.emoji.isBlank() || f.emoji == "📁") Icon(Icons.Rounded.Folder, null, tint = androidx.compose.ui.graphics.Color.White) else Text(f.emoji, fontSize = 24.sp)
+                CoverGlyph(f.emoji, 26.dp, fallback = "i:folder")
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
@@ -206,7 +206,7 @@ fun FolderScreen(nav: NavHostController, id: String) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton({ nav.popBackStack() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.navBack)) }
-                Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(deckBrush(f.color)), contentAlignment = Alignment.Center) { Text(f.emoji, fontSize = 20.sp) }
+                Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(deckBrush(f.color)), contentAlignment = Alignment.Center) { CoverGlyph(f.emoji, 22.dp, fallback = "i:folder") }
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) { Text(f.name, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis); Text(stringResource(R.string.decksCount, decks.size), style = Muted) }
                 IconButton({ edit = true }) { Icon(Icons.Rounded.Settings, stringResource(R.string.folderSettings)) }
@@ -246,7 +246,7 @@ fun DeckCard(deck: Deck, st: DeckStats, folder: Folder?, onClick: () -> Unit) {
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(deck.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(listOfNotNull(folder?.let { "${it.emoji} ${it.name}" }, stringResource(catLabel(deck.category)), "${st.total} ${stringResource(R.string.cards)}").joinToString(" · "), style = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(listOfNotNull(folder?.name, stringResource(catLabel(deck.category)), "${st.total} ${stringResource(R.string.cards)}").joinToString(" · "), style = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (st.due > 0) Badge(st.due)
         }
@@ -264,7 +264,7 @@ fun DeckCard(deck: Deck, st: DeckStats, folder: Folder?, onClick: () -> Unit) {
 @Composable
 fun FolderSheet(f: Folder, onDismiss: () -> Unit, onSaved: (Folder) -> Unit, onDeleted: () -> Unit) {
     var name by remember { mutableStateOf(f.name) }
-    var emoji by remember { mutableStateOf(f.emoji) }
+    var emoji by remember { mutableStateOf(coverKey(f.emoji, "i:folder")) }
     var color by remember { mutableStateOf(f.color) }
     var err by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
@@ -275,8 +275,8 @@ fun FolderSheet(f: Folder, onDismiss: () -> Unit, onSaved: (Folder) -> Unit, onD
             Text(stringResource(if (f.id.isBlank()) R.string.newFolder else R.string.editFolder), style = MaterialTheme.typography.titleLarge)
             YField(name, { name = it.take(60); err = null }, stringResource(R.string.folderName), error = err)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(listOf("📁", "📚", "🗣️", "🎓", "🧪", "💼", "🏨", "🩺", "💻", "🌍", "⭐", "🔥")) { e ->
-                    Text(e, Modifier.clip(RoundedCornerShape(12.dp)).background(if (e == emoji) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant).clickable { emoji = e }.padding(10.dp), fontSize = 20.sp)
+                items(FOLDER_ICONS) { e ->
+                    Box(Modifier.clip(RoundedCornerShape(12.dp)).background(if (e == emoji) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant).clickable { emoji = e }.padding(10.dp)) { CoverGlyph(e, 22.dp, if (e == emoji) Brand else MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

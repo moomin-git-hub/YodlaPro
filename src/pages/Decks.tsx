@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { CoverGlyph, FOLDER_ICONS, coverKey } from '../lib/icons';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Plus, FolderPlus, Search, AlertTriangle, Bookmark, Layers, ArrowLeft, Settings, Trash2, Play } from 'lucide-react';
 import { useData, saveFolder, deleteFolder, deckTree } from '../lib/store';
@@ -11,7 +12,7 @@ import type { Folder } from '../lib/types';
 import { DeckTree, FolderRow } from '../components/DeckTree';
 import { Button, Empty, IconButton, PageHeader, Sheet, Field, confirmDialog, toast } from '../components/ui';
 
-const FOLDER_EMOJI = ['📁', '📚', '🗣️', '🎓', '🧪', '💼', '🏨', '🩺', '💻', '🌍', '⭐', '🔥', '🇬🇧', '🇷🇺', '🇸🇦', '📖'];
+const FOLDER_EMOJI = FOLDER_ICONS;
 
 export function Decks() {
   const d = useData();
@@ -85,7 +86,7 @@ export function FolderPage() {
     <div>
       <div className="mb-4 flex items-center gap-2">
         <IconButton label="Back" onClick={() => nav(-1)}><ArrowLeft size={22} /></IconButton>
-        <div className={cx('grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br text-xl', COLORS[folder.color ?? 'violet'])}>{folder.emoji ?? '📁'}</div>
+        <div className={cx('grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br text-xl', COLORS[folder.color ?? 'violet'])}><CoverGlyph cover={folder.emoji} fallback="i:folder" size={24} className="text-white" /></div>
         <div className="min-w-0 flex-1"><h1 className="truncate text-2xl font-extrabold">{folder.name}</h1><p className="text-sm opacity-55">{t('decksCount', { n: decks.length })}</p></div>
         <IconButton label={t('folderSettings')} onClick={() => setEdit(true)}><Settings size={20} /></IconButton>
         <IconButton label={t('delete')} className="text-rose-500" onClick={async () => {
@@ -105,11 +106,11 @@ export function FolderPage() {
 export function FolderSheet({ folder, onClose, onSaved }: { folder: Partial<Folder> | null; onClose: () => void; onSaved: (f: Folder) => void }) {
   const { t } = useT();
   const [name, setName] = useState('');
-  const [emoji, setEmoji] = useState('📁');
+  const [emoji, setEmoji] = useState('i:folder');
   const [color, setColor] = useState('violet');
   const [err, setErr] = useState('');
   const [openedFor, setOpenedFor] = useState<Partial<Folder> | null>(null);
-  if (folder && folder !== openedFor) { setOpenedFor(folder); setName(folder.name ?? ''); setEmoji(folder.emoji ?? '📁'); setColor(folder.color ?? 'violet'); setErr(''); }
+  if (folder && folder !== openedFor) { setOpenedFor(folder); setName(folder.name ?? ''); setEmoji(coverKey(folder.emoji, 'i:folder')); setColor(folder.color ?? 'violet'); setErr(''); }
   return (
     <Sheet open={!!folder} onClose={onClose} title={folder?.id ? t('folderSettings') : t('newFolder')}>
       <form className="space-y-4" onSubmit={(e) => {
@@ -122,7 +123,7 @@ export function FolderSheet({ folder, onClose, onSaved }: { folder: Partial<Fold
         <Field label={t('folderName')} error={err}><input autoFocus className={cx('input', err && 'err')} value={name} onChange={(e) => setName(e.target.value)} maxLength={60} /></Field>
         <div><span className="mb-1.5 block text-sm font-semibold opacity-80">{t('icon')}</span>
           <div className="grid grid-cols-8 gap-1">
-            {FOLDER_EMOJI.map((e) => <button type="button" key={e} onClick={() => setEmoji(e)} aria-pressed={emoji === e} className={cx('grid aspect-square place-items-center rounded-xl text-xl', emoji === e ? 'bg-brand-100 ring-2 ring-brand-500 dark:bg-brand-500/20' : 'hover:bg-ink-900/5')}>{e}</button>)}
+            {FOLDER_EMOJI.map((e) => <button type="button" key={e} onClick={() => setEmoji(e)} aria-pressed={emoji === e} className={cx('grid aspect-square place-items-center rounded-xl', emoji === e ? 'bg-brand-100 text-brand-600 ring-2 ring-brand-500 dark:bg-brand-500/20 dark:text-brand-300' : 'opacity-70 hover:bg-ink-900/5 hover:opacity-100')}><CoverGlyph cover={e} size={22} /></button>)}
           </div>
         </div>
         <div><span className="mb-1.5 block text-sm font-semibold opacity-80">{t('colour')}</span>

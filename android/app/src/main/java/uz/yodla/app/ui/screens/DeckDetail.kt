@@ -167,7 +167,7 @@ fun DeckScreen(nav: NavHostController, id: String) {
                 }
             }
             deck.parentId?.let { pid -> d.deck(pid)?.let { parent -> item {
-                TextButton({ nav.go("deck/${parent.id}") }) { Icon(Icons.Rounded.SubdirectoryArrowLeft, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("${parent.cover} ${parent.title}") }
+                TextButton({ nav.go("deck/${parent.id}") }) { Icon(Icons.Rounded.SubdirectoryArrowLeft, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(parent.title) }
             } } }
             item {
                 SectionTitle(stringResource(R.string.subdecks) + if (kids.isNotEmpty()) " · ${kids.size}" else "") {
@@ -294,7 +294,7 @@ fun CardRow(c: Card, selected: Boolean?, onClick: () -> Unit, onLong: () -> Unit
         if (c.image.isNotBlank()) { AsyncImage(c.image, null, Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop); Spacer(Modifier.width(10.dp)) }
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (c.type != CardType.BASIC) Text(if (c.type == CardType.CLOZE) "[…] " else "🖼 ", color = Brand, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
+                if (c.type == CardType.CLOZE) Text("[…] ", color = Brand, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium) else if (c.type == CardType.OCCLUSION) { Icon(Icons.Rounded.Image, null, Modifier.size(15.dp), tint = Brand); Spacer(Modifier.width(4.dp)) }
                 Text(c.questionText().replace('\n', ' '), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 if (hasReverse || c.type == CardType.REVERSE) Box(Modifier.padding(start = 6.dp).clip(RoundedCornerShape(6.dp)).background(Brand.copy(alpha = 0.14f)).padding(3.dp)) {
                     Icon(Icons.Rounded.SwapHoriz, stringResource(R.string.alsoReversed), Modifier.size(13.dp), tint = Brand)

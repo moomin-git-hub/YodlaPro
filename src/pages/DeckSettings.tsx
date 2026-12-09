@@ -128,7 +128,7 @@ export function DeckSettings() {
       <Sheet open={sheet === 'move'} onClose={() => setSheet(null)} title={t('moveTo')}>
         <div className="max-h-[60vh] space-y-2 overflow-y-auto">
           <MoveRow label={t('home2')} active={!deck.parentId && !deck.folderId} onClick={() => { saveDeck({ ...deck, parentId: null, folderId: null }); setSheet(null); toast(t('saved')); }} />
-          {d.folders.map((f) => <MoveRow key={f.id} label={`${f.emoji ?? '📁'} ${f.name}`} active={!deck.parentId && deck.folderId === f.id} onClick={() => { saveDeck({ ...deck, parentId: null, folderId: f.id }); setSheet(null); toast(t('saved')); }} />)}
+          {d.folders.map((f) => <MoveRow key={f.id} label={f.name} cover={{ cover: f.emoji || 'i:folder', color: f.color ?? 'violet' }} active={!deck.parentId && deck.folderId === f.id} onClick={() => { saveDeck({ ...deck, parentId: null, folderId: f.id }); setSheet(null); toast(t('saved')); }} />)}
           {d.decks.filter((x) => !blocked.has(x.id) && !x.archived).map((x) => (
             <MoveRow key={x.id} label={x.title} cover={x} active={deck.parentId === x.id} onClick={() => { saveDeck({ ...deck, parentId: x.id, folderId: x.folderId }); setSheet(null); toast(t('saved')); }} />
           ))}
@@ -159,7 +159,7 @@ function Row({ icon, label, value, sub, onClick, danger, disabled }: { icon: Rea
     </button>
   );
 }
-function MoveRow({ label, onClick, active, cover }: { label: string; onClick: () => void; active?: boolean; cover?: Deck }) {
+function MoveRow({ label, onClick, active, cover }: { label: string; onClick: () => void; active?: boolean; cover?: { cover: string; color: string; image?: string } }) {
   return (
     <button onClick={onClick} className={cx('card-surface flex w-full items-center gap-3 rounded-2xl p-3 text-left', active && 'ring-2 ring-brand-500')}>
       {cover && <DeckCover cover={cover.cover} color={cover.color} image={cover.image} size="sm" />}<span className="flex-1 font-bold">{label}</span>{active && <Check size={18} className="text-brand-500" />}

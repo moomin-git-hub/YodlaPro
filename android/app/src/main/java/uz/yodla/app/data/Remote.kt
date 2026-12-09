@@ -29,7 +29,7 @@ val CATEGORIES = listOf(
     "math" to "➗", "business" to "🏨", "medicine" to "🩺", "exam" to "🎓", "arts" to "🎨", "other" to "📦",
 )
 val DECK_COLORS = listOf("violet", "blue", "green", "orange", "pink", "slate", "lime", "red")
-val EMOJIS = listOf("📘", "🧠", "🗣️", "🇬🇧", "🇺🇿", "🇷🇺", "🔬", "🧪", "🌍", "🏛️", "💻", "➗", "🏨", "✈️", "🩺", "🎓", "🎨", "🎵", "⚽", "💡", "📈", "🍳", "🕌", "📜")
+val EMOJIS = uz.yodla.app.ui.components.COVERS
 
 class Remote(private val ctx: Context, private val repo: Repo) {
     val builtIn: List<PublicDeck> by lazy {

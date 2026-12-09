@@ -98,7 +98,7 @@ fun DeckCover(cover: String, color: String, image: String = "", size: Dp = 56.dp
     val shape = RoundedCornerShape(size * 0.3f)
     if (image.isNotBlank()) AsyncImage(image, null, Modifier.size(size).clip(shape), contentScale = ContentScale.Crop)
     else Box(Modifier.size(size).clip(shape).background(deckBrush(color)), contentAlignment = Alignment.Center) {
-        Text(cover, fontSize = (size.value * 0.45f).sp)
+        CoverGlyph(cover, size * 0.46f)
     }
 }
 

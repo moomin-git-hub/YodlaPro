@@ -14,7 +14,7 @@ export function DeckPicker({ value, onChange, error }: { value: string; onChange
       <div className="flex gap-2">
         <select className={cx('input', error && 'err')} value={value} onChange={(e) => onChange(e.target.value)}>
           <option value="">{t('selectDeck')}</option>
-          {d.decks.map((x) => <option key={x.id} value={x.id}>{x.cover} {x.title}</option>)}
+          {d.decks.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
         </select>
         <Button type="button" variant="secondary" className="shrink-0" onClick={() => nav(`/deck/new?return=${encodeURIComponent(loc.pathname)}`)}>{t('orCreateNew')}</Button>
       </div>

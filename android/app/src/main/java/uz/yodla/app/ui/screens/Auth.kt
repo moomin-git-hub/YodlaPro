@@ -246,7 +246,7 @@ fun ServerRow(current: String, open: Boolean, onOpen: (Boolean) -> Unit) {
 @Composable
 fun GoalSetupScreen() {
     var goal by remember { mutableIntStateOf(20) }
-    val opts = listOf(Triple(10, R.string.casual, "🌱"), Triple(20, R.string.regular, "📘"), Triple(40, R.string.serious, "🔥"), Triple(80, R.string.intense, "🚀"))
+    val opts = listOf(Triple(10, R.string.casual, Icons.Rounded.Eco to Emerald), Triple(20, R.string.regular, Icons.Rounded.MenuBook to Sky), Triple(40, R.string.serious, Icons.Rounded.LocalFireDepartment to Orange), Triple(80, R.string.intense, Icons.Rounded.RocketLaunch to Brand))
     Column(Modifier.fillMaxSize().systemBarsPadding().padding(24.dp)) {
         Spacer(Modifier.height(24.dp))
         Text(stringResource(R.string.pickGoal), style = MaterialTheme.typography.headlineMedium)
@@ -260,7 +260,7 @@ fun GoalSetupScreen() {
                     .border(2.dp, if (sel) Brand else MaterialTheme.colorScheme.outline, RoundedCornerShape(24.dp)).clickable { goal = n }.padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(e, fontSize = 28.sp); Spacer(Modifier.width(14.dp))
+                Box(Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(e.second), contentAlignment = Alignment.Center) { Icon(e.first, null, tint = Color.White, modifier = Modifier.size(26.dp)) }; Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) { Text(stringResource(l), style = MaterialTheme.typography.titleMedium); Text(stringResource(R.string.cardsPerDayN, n), style = Muted) }
                 if (sel) Icon(Icons.Rounded.CheckCircle, null, tint = Brand)
             }

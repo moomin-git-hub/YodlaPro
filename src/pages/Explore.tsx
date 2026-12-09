@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { CoverGlyph } from '../lib/icons';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Search, Bookmark, ArrowLeft, Plus, Check, Layers, Compass, Flag } from 'lucide-react';
 import { getUser } from '../lib/auth';
@@ -54,7 +55,7 @@ export function Explore() {
       <Segmented value={tab} onChange={setTab} options={[{ value: 'featured', label: t('featured') }, ...(hasSaves ? [{ value: 'popular' as const, label: t('popular') }] : []), { value: 'saved', label: `${t('savedDecks')} (${d.savedPublic.length})` }]} />
       <div className="no-scrollbar -mx-4 my-4 flex gap-2 overflow-x-auto px-4 sm:-mx-6 sm:px-6">
         <Chip active={cat === 'all'} onClick={() => setCat('all')}>{t('all')}</Chip>
-        {CATEGORIES.filter((c) => list?.some((p) => p.category === c.id)).map((c) => <Chip key={c.id} active={cat === c.id} onClick={() => setCat(c.id)}>{c.emoji} {t(c.key)}</Chip>)}
+        {CATEGORIES.filter((c) => list?.some((p) => p.category === c.id)).map((c) => <Chip key={c.id} active={cat === c.id} onClick={() => setCat(c.id)}><span className="inline-flex items-center gap-1.5"><CoverGlyph cover={c.icon} size={15} />{t(c.key)}</span></Chip>)}
       </div>
       {!list ? <div className="grid gap-3 sm:grid-cols-2">{[0, 1, 2, 3].map((i) => <div key={i} className="card-surface h-40 animate-pulse rounded-[26px]" />)}</div>
         : shown.length === 0 ? <Empty icon={<Compass size={28} />} title={t('noResults')} />
