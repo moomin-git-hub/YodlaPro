@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Search, Bookmark, ArrowLeft, Plus, Check, Layers, Compass } from 'lucide-react';
+import { Search, Bookmark, ArrowLeft, Plus, Check, Layers, Compass, Flag } from 'lucide-react';
+import { getUser } from '../lib/auth';
+import { api } from '../lib/api';
 import { useData, saveDeck, addCards, toggleSavedPublic } from '../lib/store';
 import { useT } from '../lib/i18n';
 import { CATEGORIES, catKey } from '../lib/catalog';
 import { fetchPublicDecks, fetchPublicCards } from '../lib/ai';
-import { Button, Chip, DeckCover, Empty, IconButton, PageHeader, Segmented, toast } from '../components/ui';
+import { Button, Chip, DeckCover, Empty, IconButton, PageHeader, Segmented, toast, confirmDialog } from '../components/ui';
 import type { PublicDeck } from '../lib/types';
 import { cx } from '../lib/util';
 import { RichView } from '../components/RichEditor';
@@ -97,12 +99,19 @@ export function PublicDeckPage() {
   if (!list) return <div className="card-surface h-60 animate-pulse rounded-[28px]" />;
   if (!p) return <Empty icon={<Layers size={28} />} title={t('notFound')} action={<Button onClick={() => nav('/explore')}>{t('explore')}</Button>} />;
   const ownedDeck = d.decks.find((x) => x.sourcePublicId === p.id);
+  const user = getUser();
   const saved = d.savedPublic.includes(p.id);
   return (
     <div>
       <div className="mb-4 flex items-center justify-between">
         <IconButton label="Back" onClick={() => nav(-1)}><ArrowLeft size={22} /></IconButton>
+        <div className="flex items-center gap-1">
+        {user?.mode === 'cloud' && !p.id.startsWith('pub-') && <IconButton label={t('reportDeck')} onClick={async () => {
+          if (!(await confirmDialog(t('reportDeckAsk'), { ok: t('reportDeck'), danger: true }))) return;
+          try { await api(`/public-decks/${p.id}/report`, { method: 'POST', body: { reason: 'user report' } }); toast(t('reportDeckDone')); } catch (e) { toast((e as Error).message); }
+        }}><Flag size={19} /></IconButton>}
         <IconButton label={t('saveDeck')} onClick={() => toggleSavedPublic(p.id)} className={saved ? 'text-amber-500 dark:text-amber-400' : ''}><Bookmark size={20} className={saved ? 'fill-current' : ''} /></IconButton>
+        </div>
       </div>
       <section className="card-surface rounded-[28px] p-5">
         <div className="flex items-start gap-4">

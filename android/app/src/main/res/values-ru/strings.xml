@@ -456,4 +456,11 @@
     <string name="addAnyway">Всё равно добавить</string>
     <string name="aiLimitErr">Дневной лимит ИИ исчерпан. Обновится завтра.</string>
     <string name="storageLimitErr">Место для картинок закончилось.</string>
+    <string name="emailNotVerified">Сначала подтвердите email (Профиль → Подтвердить email).</string>
+    <string name="verifyEmailText">Подтвердите %1$s, чтобы пользоваться ИИ и публикацией.</string>
+    <string name="verifyResend">Отправить ссылку</string>
+    <string name="verifySent">Ссылка отправлена — проверьте почту</string>
+    <string name="reportDeck">Пожаловаться</string>
+    <string name="reportDeckAsk">Пожаловаться на колоду: спам, оскорбления или нарушение авторских прав?</string>
+    <string name="reportDeckDone">Спасибо, мы проверим</string>
 </resources>

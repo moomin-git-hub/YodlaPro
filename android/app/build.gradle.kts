@@ -20,12 +20,12 @@ val serverUrl = (project.findProperty("yodla.serverUrl") as String?).orEmpty()
 
 android {
     namespace = "uz.yodla.app"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "uz.yodla.app"
         minSdk = 24
-        targetSdk = 35
+        targetSdk = 36
         // Every build gets a higher version, so an update is always recognisable (Profile → About shows it).
         val built = ZonedDateTime.now(ZoneId.of("Asia/Tashkent"))
         versionCode = ((built.toEpochSecond() - 1767225600L) / 60).toInt() // minutes since 2026-01-01

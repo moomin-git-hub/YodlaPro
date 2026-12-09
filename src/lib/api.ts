@@ -24,7 +24,7 @@ export async function api<T = unknown>(path: string, opts: { method?: string; bo
   catch { throw new ApiError('offline', 0); }
   const data = await res.json().catch(() => ({}));
   const lang = (['en', 'uz', 'ru'].includes(document.documentElement.lang) ? document.documentElement.lang : 'en') as 'en';
-  const known: Record<string, string> = { aiBusy: 'aiBusy', aiLimit: 'aiLimitErr', storageLimit: 'storageLimitErr' };
+  const known: Record<string, string> = { aiBusy: 'aiBusy', aiLimit: 'aiLimitErr', storageLimit: 'storageLimitErr', emailNotVerified: 'emailNotVerified' };
   if (!res.ok) throw new ApiError(known[data?.error] ? translate(lang, known[data.error] as 'aiBusy') : data?.error ?? `HTTP ${res.status}`, res.status);
   return data as T;
 }

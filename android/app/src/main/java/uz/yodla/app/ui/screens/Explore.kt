@@ -109,11 +109,15 @@ fun PublicDeckScreen(nav: NavHostController, id: String) {
     val scope = rememberCoroutineScope()
     val toast = LocalToast.current
     val ctx = LocalContext.current
+    val ask = confirm()
     var cards by remember { mutableStateOf<List<PublicCard>?>(null) }
     LaunchedEffect(p) { if (p != null) cards = Graph.remote.publicCards(p) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
             PageHeader("", onBack = { nav.popBackStack() }) {
+                if (p != null && !p.id.startsWith("pub-") && d.session.user?.mode == "cloud") IconButton({
+                    ask(ctx.getString(R.string.reportDeckAsk), ctx.getString(R.string.reportDeck), true) { scope.launch { runCatching { Graph.remote.reportPublic(p.id) }.onSuccess { toast(ctx.getString(R.string.reportDeckDone)) }.onFailure { toast(errMessage(ctx, it)) } } }
+                }) { Icon(Icons.Rounded.Flag, stringResource(R.string.reportDeck), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
                 if (p != null) { val saved = p.id in d.saved; IconButton({ scope.launch { Graph.repo.toggleSaved(p.id) } }) { Icon(if (saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder, null, tint = if (saved) Amber else MaterialTheme.colorScheme.onSurface) } }
             }
         }

@@ -58,7 +58,12 @@ export function parentFirst(ops) {
 }
 
 /** Values that would break a DB check constraint are repaired, never allowed to fail (and block) the whole sync batch. */
+const SKEW_MS = 2 * 60_000;
 function repair(table, row) {
+  // a device with a wrong clock must not "win" every future edit: timestamps from the future are clamped to now
+  for (const k of ['updated_at', 'created_at']) {
+    if (k in row && row[k] != null) { const t = new Date(row[k]).getTime(); if (Number.isFinite(t) && t > Date.now() + SKEW_MS) row[k] = new Date().toISOString(); }
+  }
   const txt = (v, max, dflt) => (String(v ?? '').trim().slice(0, max) || dflt);
   if (table === 'decks' && 'title' in row) row.title = txt(row.title, 100, 'Deck');
   if (table === 'folders' && 'name' in row) row.name = txt(row.name, 60, 'Folder');

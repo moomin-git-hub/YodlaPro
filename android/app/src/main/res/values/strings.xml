@@ -457,4 +457,11 @@
     <string name="addAnyway">Add anyway</string>
     <string name="aiLimitErr">Today\'s AI limit is used up. It resets tomorrow.</string>
     <string name="storageLimitErr">Image storage is full.</string>
+    <string name="emailNotVerified">Please confirm your email first (Profile → Confirm email).</string>
+    <string name="verifyEmailText">Confirm %1$s to use AI and sharing.</string>
+    <string name="verifyResend">Send link</string>
+    <string name="verifySent">Link sent — check your inbox</string>
+    <string name="reportDeck">Report</string>
+    <string name="reportDeckAsk">Report this deck as spam, offensive or copyrighted?</string>
+    <string name="reportDeckDone">Thanks, we will review it</string>
 </resources>

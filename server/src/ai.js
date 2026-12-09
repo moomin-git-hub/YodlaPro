@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { requireAuth } from './auth.js';
+import { requireAuth, requireVerified } from './auth.js';
 import { useAi, LimitError, limitResponse, aiCost } from './limits.js';
 import { rateLimit } from './util.js';
 
@@ -144,7 +144,7 @@ function parseCards(raw) {
 
 export const aiConfigured = () => !!(KEY && DEFAULT_MODELS[PROVIDER]);
 export const aiRouter = Router();
-aiRouter.use(requireAuth);
+aiRouter.use(requireAuth, requireVerified);
 
 aiRouter.get('/status', (_req, res) => res.json({ ok: aiConfigured(), provider: aiConfigured() ? PROVIDER : null }));
 

@@ -96,6 +96,14 @@ fun ProfileScreen(nav: NavHostController) {
                 Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.syncNow))
             }
         }
+        if (user?.mode == "cloud" && !user.emailVerified) {
+            val scope = rememberCoroutineScope()
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Amber.copy(alpha = 0.13f)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.MarkEmailUnread, null, tint = Amber); Spacer(Modifier.width(10.dp))
+                Text(stringResource(R.string.verifyEmailText, user.email), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                TextButton({ scope.launch { runCatching { Graph.repo.api.request("POST", "/auth/verify/resend") }.onSuccess { toast(ctx.getString(R.string.verifySent)) }.onFailure { toast(errMessage(ctx, it)) } } }) { Text(stringResource(R.string.verifyResend)) }
+            }
+        }
         TelegramCard()
         ClaudeCard(nav)
         NavRow(Icons.Rounded.BarChart, Brand, stringResource(R.string.stats)) { nav.go("stats") }

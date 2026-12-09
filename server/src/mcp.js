@@ -8,7 +8,7 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import { z } from 'zod';
 import { zodToJsonSchema } from 'zod-to-json-schema';
 import { q } from './db.js';
-import { requireAuth } from './auth.js';
+import { requireAuth, requireVerified } from './auth.js';
 import { rateLimit, wrap } from './util.js';
 import {
   deckList, deckTree, deckCards, createDeck, addCards, setReverse, deleteNotes, editNote, searchCards, nextCard, review, dueCount,
@@ -292,7 +292,7 @@ claudeRouter.get('/', wrap(async (req, res) => {
   const { rows: [r] } = await q('select created_at, last_used_at from api_tokens where user_id=$1', [req.userId]);
   res.json({ active: !!r, createdAt: r ? new Date(r.created_at).getTime() : null, lastUsedAt: r?.last_used_at ? new Date(r.last_used_at).getTime() : null });
 }));
-claudeRouter.post('/', wrap(async (req, res) => {
+claudeRouter.post('/', requireVerified, wrap(async (req, res) => {
   const token = 'yod_' + randomBytes(24).toString('base64url');
   await q(`insert into api_tokens (user_id, token_hash) values ($1,$2)
     on conflict (user_id) do update set token_hash=excluded.token_hash, created_at=now(), last_used_at=null`, [req.userId, hash(token)]);

@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { BarChart3, ChevronRight, Moon, Globe, Target, Bell, Download, Upload, Trash2, KeyRound, LogOut, Keyboard, Info, Cloud, HardDrive, RefreshCw, Pencil, UserPlus, Volume2, Shuffle, CalendarPlus } from 'lucide-react';
+import { BarChart3, ChevronRight, Moon, Globe, Target, Bell, Download, Upload, Trash2, KeyRound, LogOut, Keyboard, Info, Cloud, HardDrive, RefreshCw, Pencil, UserPlus, Volume2, Shuffle, CalendarPlus, Mail } from 'lucide-react';
+import { api } from '../lib/api';
 import { useData, getData, saveDeck, updateSettings, exportBackup, importBackup, wipeData, syncState, syncNow } from '../lib/store';
 import { useT, LANGS } from '../lib/i18n';
 import { getUser, signOut, changePassword, updateName, upgradeGuest, validatePassword, recoveryMode } from '../lib/auth';
@@ -58,6 +59,13 @@ export function Profile() {
         <div className="flex items-center justify-between rounded-2xl bg-ink-900/[.04] px-4 py-3 text-sm dark:bg-white/5">
           <span className="font-semibold">{syncState.error ? `⚠ ${syncState.error}` : syncState.pending ? t('syncPending', { n: syncState.pending }) : t('synced')}</span>
           <Button size="sm" variant="soft" icon={<RefreshCw size={14} className={syncState.syncing ? 'animate-spin' : ''} />} onClick={async () => { await syncNow(); force((x) => x + 1); }}>{t('syncNow')}</Button>
+        </div>
+      )}
+      {user.mode === 'cloud' && user.emailVerified === false && (
+        <div className="flex items-center gap-3 rounded-2xl bg-amber-500/12 px-4 py-3 text-sm">
+          <Mail size={18} className="shrink-0 text-amber-600 dark:text-amber-400" />
+          <span className="flex-1 font-semibold">{t('verifyEmailText', { e: user.email })}</span>
+          <Button size="sm" variant="soft" onClick={async () => { try { await api('/auth/verify/resend', { method: 'POST' }); toast(t('verifySent')); } catch (e) { toast((e as Error).message); } }}>{t('verifyResend')}</Button>
         </div>
       )}
       {user.guest && <Button block icon={<UserPlus size={18} />} onClick={() => setUpOpen(true)}>{t('createAccount')}</Button>}

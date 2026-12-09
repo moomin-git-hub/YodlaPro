@@ -13,7 +13,7 @@ const isEmail = (s) => typeof s === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.
 const strong = (p) => typeof p === 'string' && p.length >= 8 && p.length <= 200 && /[A-Za-z]/.test(p) && /\d/.test(p);
 export const signToken = (u) => sign(u);
 export const publicUser = (u) => pub(u);
-const pub = (u) => ({ id: u.id, email: u.email, name: u.name, createdAt: new Date(u.created_at).getTime() });
+const pub = (u) => ({ id: u.id, email: u.email, name: u.name, createdAt: new Date(u.created_at).getTime(), emailVerified: !!u.email_verified || !mailer });
 const sign = (u) => jwt.sign({ sub: u.id }, SECRET, { expiresIn: '60d' });
 
 const mailer = process.env.SMTP_HOST
@@ -43,6 +43,7 @@ authRouter.post('/signup', limiter, async (req, res) => {
   try {
     const { rows } = await q('insert into users (email, name, password_hash) values ($1,$2,$3) returning *', [email.trim().toLowerCase(), name.trim(), hash]);
     res.json({ token: sign(rows[0]), user: pub(rows[0]) });
+    sendVerify(req, rows[0]).catch((e) => console.error('verify mail', e.message));
   } catch (e) {
     if (e.code === '23505') return res.status(409).json({ error: 'emailTaken' });
     throw e;
@@ -90,6 +91,39 @@ function resetBase(req, redirect) {
   } catch { /* not a URL */ }
   return own;
 }
+
+// ---- email verification (only when SMTP is configured; without it every account counts as verified) ----
+async function sendVerify(req, u) {
+  if (!mailer || u.email_verified) return;
+  const token = jwt.sign({ sub: u.id, v: 'email', e: u.email }, SECRET, { expiresIn: '7d' });
+  const base = process.env.PUBLIC_URL || `${req.protocol}://${req.get('host')}`;
+  await mailer.sendMail({
+    from: process.env.MAIL_FROM || process.env.SMTP_USER, to: u.email, subject: 'Yodla — confirm your email / emailingizni tasdiqlang',
+    text: `Confirm your email for Yodla:\n${base}/api/auth/verify?t=${token}\n\nYodla uchun emailingizni tasdiqlang (havolani oching).`,
+  });
+}
+/** Express guard: AI and sharing features need a confirmed email (stops throwaway accounts abusing them). */
+export async function requireVerified(req, res, next) {
+  if (!mailer) return next();
+  const { rows: [u] } = await q('select email_verified from users where id=$1', [req.userId]);
+  if (u?.email_verified) return next();
+  res.status(403).json({ error: 'emailNotVerified' });
+}
+export const isVerified = async (userId) => { if (!mailer) return true; const { rows: [u] } = await q('select email_verified from users where id=$1', [userId]); return !!u?.email_verified; };
+authRouter.post('/verify/resend', requireAuth, rateLimit({ windowMs: 60 * 60_000, max: 5 }), async (req, res) => {
+  const { rows: [u] } = await q('select * from users where id=$1', [req.userId]);
+  if (!u) return res.status(401).json({ error: 'notSignedIn' });
+  await sendVerify(req, u).catch((e) => { console.error('verify mail', e.message); });
+  res.json({ ok: true, emailEnabled: !!mailer });
+});
+authRouter.get('/verify', async (req, res) => {
+  let ok = false;
+  try {
+    const p = jwt.verify(String(req.query.t ?? ''), SECRET);
+    if (p.v === 'email') ok = (await q('update users set email_verified=true where id=$1 and email=$2', [p.sub, p.e])).rowCount > 0;
+  } catch { /* bad / expired link */ }
+  res.type('html').send(`<!doctype html><meta name=viewport content="width=device-width,initial-scale=1"><title>Yodla</title><body style="font-family:system-ui;display:grid;place-items:center;min-height:90vh;text-align:center;background:#0f0e1a;color:#fff"><div><h1 style="color:#8b6cff">Yodla</h1><p style="font-size:18px">${ok ? '✓ Email confirmed — Email tasdiqlandi' : 'This link is invalid or expired — Havola eskirgan'}</p><p><a style="color:#8b6cff" href="/">Open Yodla</a></p></div>`);
+});
 
 authRouter.post('/forgot', limiter, async (req, res) => {
   const { email, redirect } = req.body ?? {};

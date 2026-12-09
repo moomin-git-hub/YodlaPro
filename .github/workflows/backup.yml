@@ -1,0 +1,18 @@
+# Nightly database backup: pg_dump of the production database kept as a workflow artifact for 30 days.
+# Needs the repository secret DATABASE_URL (Neon connection string). Restore: pg_restore -d <url> yodla-<date>.dump
+name: Database backup
+on:
+  schedule: [{ cron: '30 21 * * *' }] # 02:30 Tashkent
+  workflow_dispatch:
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dump
+        env: { DATABASE_URL: '${{ secrets.DATABASE_URL }}' }
+        run: |
+          if [ -z "$DATABASE_URL" ]; then echo "Add the DATABASE_URL secret to enable backups"; exit 0; fi
+          docker run --rm -e DATABASE_URL postgres:17 sh -c 'pg_dump "$DATABASE_URL" --format=custom --no-owner --no-privileges' > yodla-$(date +%F).dump
+          ls -lh yodla-*.dump
+      - uses: actions/upload-artifact@v4
+        with: { name: 'yodla-db-${{ github.run_id }}', path: 'yodla-*.dump', retention-days: 30, if-no-files-found: ignore }

@@ -1,0 +1,67 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+  workflow_dispatch:
+concurrency: { group: ci-${{ github.ref }}, cancel-in-progress: true }
+
+jobs:
+  server-web:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: yodla }
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/yodla
+      JWT_SECRET: ci-secret-ci-secret-ci-secret-ci-secret-1234
+      PORT: '3001'
+      PUBLIC_URL: http://localhost:3001
+      AWS_ENDPOINT_URL_S3: http://127.0.0.1:9000
+      AWS_ACCESS_KEY_ID: x
+      AWS_SECRET_ACCESS_KEY: y
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: '**/package-lock.json' }
+      - run: npm ci
+      - run: npm ci --prefix server
+      - name: Typecheck + build web
+        run: npm run build
+        env: { VITE_API_URL: / }
+      - name: Migrate
+        run: node server/src/migrate.js
+      - name: Start fake object storage + server
+        run: |
+          node server/test/s3mock.mjs &
+          (cd server && node src/index.js > /tmp/server.log 2>&1 &)
+          for i in $(seq 1 30); do curl -sf localhost:3001/api/health && break; sleep 1; done
+      - name: Server tests
+        working-directory: server
+        run: |
+          BASE=http://localhost:3001 node test/mcp.test.mjs
+          node test/telegram.test.mjs
+          node test/platform.test.mjs
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Editor tests (web + Android editor, same button checklist)
+        run: |
+          pip install playwright==1.* && python -m playwright install --with-deps chromium
+          python tests/e2e/editor_android.py
+          APP_URL=http://localhost:3001/ python tests/e2e/editor_web.py
+      - if: failure()
+        run: tail -100 /tmp/server.log || true
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Unit tests + debug build
+        working-directory: android
+        run: ./gradlew --no-daemon testDebugUnitTest assembleDebug -Pyodla.serverUrl=https://yodla.onrender.com

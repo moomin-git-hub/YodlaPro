@@ -32,7 +32,7 @@ data class Settings(
 )
 
 @Serializable
-data class AuthUser(val id: String, val email: String, val name: String, val createdAt: Long = 0, val mode: String = "cloud") {
+data class AuthUser(val id: String, val email: String, val name: String, val createdAt: Long = 0, val mode: String = "cloud", val emailVerified: Boolean = true) {
     val guest get() = mode == "guest"
 }
 

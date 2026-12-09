@@ -1,12 +1,12 @@
 import { Router } from 'express';
 import { q, tx } from './db.js';
-import { requireAuth } from './auth.js';
+import { requireAuth, requireVerified } from './auth.js';
 import { rateLimit } from './util.js';
 
 export const publicRouter = Router();
 
 publicRouter.get('/', async (_req, res) => {
-  const { rows } = await q('select id, title, description, category, cover, color, author, language, saves, card_count from public_decks order by saves desc, created_at desc limit 200');
+  const { rows } = await q('select id, title, description, category, cover, color, author, language, saves, card_count from public_decks where not hidden order by saves desc, created_at desc limit 200');
   res.json(rows);
 });
 
@@ -16,7 +16,7 @@ publicRouter.get('/:id/cards', async (req, res) => {
   res.json(rows);
 });
 
-publicRouter.post('/', requireAuth, rateLimit({ windowMs: 60 * 60_000, max: 10 }), async (req, res) => {
+publicRouter.post('/', requireAuth, requireVerified, rateLimit({ windowMs: 60 * 60_000, max: 10 }), async (req, res) => {
   const { title, description = '', category = 'general', cover = '📘', color = 'violet', cards } = req.body ?? {};
   if (typeof title !== 'string' || !title.trim() || title.length > 100) return res.status(400).json({ error: 'titleRequired' });
   // a cloze card ({{c1::…}}) has no separate answer
@@ -27,7 +27,7 @@ publicRouter.post('/', requireAuth, rateLimit({ windowMs: 60 * 60_000, max: 10 }
     const cat = await c.query('select 1 from categories where id=$1', [category]);
     const { rows } = await c.query(
       'insert into public_decks (owner_id, title, description, category, cover, color, author, card_count) values ($1,$2,$3,$4,$5,$6,$7,$8) returning id',
-      [req.userId, title.trim(), String(description).slice(0, 500), cat.rowCount ? category : 'other', String(cover).slice(0, 8), String(color).slice(0, 20), u.rows[0]?.name ?? '', valid.length],
+      [req.userId, title.trim(), String(description).slice(0, 500), cat.rowCount ? category : 'other', String(cover).slice(0, 32), String(color).slice(0, 20), u.rows[0]?.name ?? '', valid.length],
     );
     let i = 0;
     for (const card of valid) {
@@ -46,5 +46,17 @@ publicRouter.post('/:id/save', requireAuth, rateLimit({ windowMs: 60 * 60_000, m
 
 publicRouter.delete('/:id', requireAuth, async (req, res) => {
   await q('delete from public_decks where id=$1 and owner_id=$2', [req.params.id, req.userId]);
+  res.json({ ok: true });
+});
+
+// Explore moderation: anyone signed in can report a deck once; 3 reports hide it until reviewed
+publicRouter.post('/:id/report', requireAuth, rateLimit({ windowMs: 60 * 60_000, max: 20 }), async (req, res) => {
+  if (!/^[0-9a-f-]{36}$/i.test(req.params.id)) return res.status(404).json({ error: 'Not found' });
+  const reason = String(req.body?.reason ?? '').slice(0, 300);
+  const { rowCount } = await q('select 1 from public_decks where id=$1', [req.params.id]);
+  if (!rowCount) return res.status(404).json({ error: 'Not found' });
+  await q('insert into public_deck_reports (public_deck_id, user_id, reason) values ($1,$2,$3) on conflict do nothing', [req.params.id, req.userId, reason]);
+  const { rows: [r] } = await q('select count(*)::int n from public_deck_reports where public_deck_id=$1', [req.params.id]);
+  if (r.n >= 3) await q('update public_decks set hidden=true where id=$1', [req.params.id]);
   res.json({ ok: true });
 });

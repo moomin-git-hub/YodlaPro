@@ -10,6 +10,7 @@ import { nextCard, dueCount, labels, review, targetDeck, addCards, setReverse, h
 import { buildReport } from './reports.js';
 import { callAI, buildPrompt, parseCards, aiConfigured } from './ai.js';
 import { useAi, LimitError, aiCost } from './limits.js';
+import { isVerified } from './auth.js';
 
 const TOKEN = process.env.TELEGRAM_BOT_TOKEN ?? '';
 const API = (process.env.TELEGRAM_API_URL || 'https://api.telegram.org').replace(/\/$/, '');
@@ -33,7 +34,7 @@ const T = {
     miniDone: (n, c) => `⚡ Mini-test tugadi: ${c}/${n} to'g'ri.`,
     added: (n, d) => `✅ ${n} ta karta <b>«${d}»</b> deckiga qo'shildi.`, dups: (l) => `⚠️ Bular allaqachon bor, qo'shilmadi: ${l}`, allDup: (l) => `⚠️ Bu so'z(lar) allaqachon Yodla'da bor: ${l}`, undo: '↩ Bekor qilish', undone: '↩ Bekor qilindi.',
     aiThinking: '🤖 AI kartalar tayyorlayapti…', aiPreview: (n) => `🤖 ${n} ta karta tayyor. Qo'shaymi?`, addOk: '✅ Qo‘shish', addNo: '❌ Kerak emas', cancelled: 'Bekor qilindi.',
-    aiOff: 'AI serverda yoqilmagan. So‘zni <code>apple - olma</code> ko‘rinishida yozing.', aiFail: (e) => `AI xatosi: ${e}`, aiBusy: 'AI hozir juda band. Bir daqiqadan keyin qayta urinib ko‘ring.', aiLimit: (n) => `Bugungi AI limiti tugadi (${n}). Ertaga yana ishlaydi. Hozir so‘zni <code>apple - olma</code> ko‘rinishida yozsangiz ham bo‘ladi.`,
+    aiOff: 'AI serverda yoqilmagan. So‘zni <code>apple - olma</code> ko‘rinishida yozing.', aiFail: (e) => `AI xatosi: ${e}`, aiBusy: 'AI hozir juda band. Bir daqiqadan keyin qayta urinib ko‘ring.', verifyEmail: 'AI uchun avval emailingizni tasdiqlang: pochtangizdagi Yodla xatidagi havolani oching (Profil → Emailni tasdiqlash).', aiLimit: (n) => `Bugungi AI limiti tugadi (${n}). Ertaga yana ishlaydi. Hozir so‘zni <code>apple - olma</code> ko‘rinishida yozsangiz ham bo‘ladi.`,
     reportPick: '📊 Qaysi hisobot kerak?', pdf: '📄 PDF hisobot', xlsx: '📗 Excel (barcha kartalar)', docx: '📝 Word (qiyin so‘zlar)', week: '7 kun', month: '30 kun', preparing: '⏳ Tayyorlanyapti…',
     remind: (n) => `🔔 <b>${n}</b> ta karta sizni kutyapti. 5 daqiqa ajrating!`,
     streakSave: (n) => `🔥 Seriyangiz <b>${n}</b> kun! Bugun hali o'qimadingiz — seriyani yo'qotmang.`,
@@ -58,7 +59,7 @@ const T = {
     miniDone: (n, c) => `⚡ Mini test done: ${c}/${n} correct.`,
     added: (n, d) => `✅ ${n} card(s) added to <b>«${d}»</b>.`, dups: (l) => `⚠️ Already there, skipped: ${l}`, allDup: (l) => `⚠️ Already in Yodla: ${l}`, undo: '↩ Undo', undone: '↩ Undone.',
     aiThinking: '🤖 AI is making cards…', aiPreview: (n) => `🤖 ${n} card(s) ready. Add them?`, addOk: '✅ Add', addNo: '❌ No', cancelled: 'Cancelled.',
-    aiOff: 'AI is not enabled on the server. Type the word as <code>apple - olma</code>.', aiFail: (e) => `AI error: ${e}`, aiBusy: 'AI is very busy right now. Please try again in a minute.', aiLimit: (n) => `Today's AI limit is used up (${n}). It resets tomorrow. You can still type <code>apple - olma</code>.`,
+    aiOff: 'AI is not enabled on the server. Type the word as <code>apple - olma</code>.', aiFail: (e) => `AI error: ${e}`, aiBusy: 'AI is very busy right now. Please try again in a minute.', verifyEmail: 'Please confirm your email first: open the link in the Yodla email (Profile → Confirm email).', aiLimit: (n) => `Today's AI limit is used up (${n}). It resets tomorrow. You can still type <code>apple - olma</code>.`,
     reportPick: '📊 Which report?', pdf: '📄 PDF report', xlsx: '📗 Excel (all cards)', docx: '📝 Word (hard words)', week: '7 days', month: '30 days', preparing: '⏳ Preparing…',
     remind: (n) => `🔔 <b>${n}</b> cards are waiting. Take 5 minutes!`,
     streakSave: (n) => `🔥 Your streak is <b>${n}</b> days! You haven't studied today — don't lose it.`,
@@ -83,7 +84,7 @@ const T = {
     miniDone: (n, c) => `⚡ Мини-тест: ${c}/${n} верно.`,
     added: (n, d) => `✅ Добавлено карточек: ${n} в <b>«${d}»</b>.`, dups: (l) => `⚠️ Уже есть, пропущены: ${l}`, allDup: (l) => `⚠️ Уже есть в Yodla: ${l}`, undo: '↩ Отменить', undone: '↩ Отменено.',
     aiThinking: '🤖 ИИ делает карточки…', aiPreview: (n) => `🤖 Готово карточек: ${n}. Добавить?`, addOk: '✅ Добавить', addNo: '❌ Не надо', cancelled: 'Отменено.',
-    aiOff: 'ИИ не включён на сервере. Напишите слово как <code>apple - яблоко</code>.', aiFail: (e) => `Ошибка ИИ: ${e}`, aiBusy: 'ИИ сейчас перегружен. Попробуйте через минуту.', aiLimit: (n) => `Дневной лимит ИИ исчерпан (${n}). Завтра снова. Можно писать <code>apple - яблоко</code>.`,
+    aiOff: 'ИИ не включён на сервере. Напишите слово как <code>apple - яблоко</code>.', aiFail: (e) => `Ошибка ИИ: ${e}`, aiBusy: 'ИИ сейчас перегружен. Попробуйте через минуту.', verifyEmail: 'Сначала подтвердите email: откройте ссылку из письма Yodla (Профиль → Подтвердить email).', aiLimit: (n) => `Дневной лимит ИИ исчерпан (${n}). Завтра снова. Можно писать <code>apple - яблоко</code>.`,
     reportPick: '📊 Какой отчёт нужен?', pdf: '📄 Отчёт PDF', xlsx: '📗 Excel (все карточки)', docx: '📝 Word (трудные слова)', week: '7 дней', month: '30 дней', preparing: '⏳ Готовлю…',
     remind: (n) => `🔔 Вас ждут <b>${n}</b> карточек. Уделите 5 минут!`,
     streakSave: (n) => `🔥 Ваша серия — <b>${n}</b> дн.! Сегодня вы ещё не занимались — не потеряйте её.`,
@@ -333,6 +334,7 @@ async function addFromText(link, t, chatId, text) {
 
 async function aiCards(link, t, chatId, { text, media }) {
   if (!aiConfigured()) return send(chatId, t.aiOff);
+  if (!(await isVerified(link.user_id))) return send(chatId, t.verifyEmail);
   try { await useAi(link.user_id, aiCost((text ?? '').length) + (media ? 2 : 0)); } catch (e) { if (e instanceof LimitError) return send(chatId, t.aiLimit(e.info.limit)); throw e; }
   const wait = await send(chatId, t.aiThinking);
   try {

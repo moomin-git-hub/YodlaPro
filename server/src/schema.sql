@@ -212,3 +212,16 @@ create table if not exists ai_usage (
   count int not null default 0,
   primary key (user_id, day)
 );
+
+-- email verification (accounts made before this existed count as verified)
+alter table users add column if not exists email_verified boolean not null default false;
+update users set email_verified = true where not email_verified and created_at < '2026-12-10';
+-- Explore moderation: 3 reports from different users hide a shared deck
+alter table public_decks add column if not exists hidden boolean not null default false;
+create table if not exists public_deck_reports (
+  public_deck_id uuid not null references public_decks(id) on delete cascade,
+  user_id uuid not null references users(id) on delete cascade,
+  reason text not null default '',
+  created_at timestamptz not null default now(),
+  primary key (public_deck_id, user_id)
+);

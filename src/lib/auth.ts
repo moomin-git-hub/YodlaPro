@@ -1,7 +1,7 @@
 import { cloudEnabled, api, setToken, getToken, ApiError } from './api';
 import { ls, uid, isEmail } from './util';
 
-export interface AuthUser { id: string; email: string; name: string; createdAt: number; mode: 'local' | 'cloud'; guest?: boolean }
+export interface AuthUser { id: string; email: string; name: string; createdAt: number; mode: 'local' | 'cloud'; guest?: boolean; emailVerified?: boolean }
 
 interface LocalAccount { id: string; email: string; name: string; salt: string; hash: string; rsalt: string; rhash: string; createdAt: number; guest?: boolean }
 
@@ -56,7 +56,7 @@ export async function initAuth(): Promise<AuthUser | null> {
   return current;
 }
 
-type ServerUser = { id: string; email: string; name: string; createdAt: number };
+type ServerUser = { id: string; email: string; name: string; createdAt: number; emailVerified?: boolean };
 const cloudUser = (u: ServerUser): AuthUser => ({ ...u, mode: 'cloud' });
 function cloudSession(r: { token: string; user: ServerUser }) {
   setToken(r.token);

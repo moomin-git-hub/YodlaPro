@@ -50,6 +50,8 @@ class Remote(private val ctx: Context, private val repo: Repo) {
         } catch (_: ApiException) { builtIn }
     }
 
+    /** Explore moderation: report a shared deck (3 reports hide it). */
+    suspend fun reportPublic(id: String) { repo.api.request("POST", "/public-decks/$id/report", buildJsonObject { put("reason", "user report") }) }
     suspend fun publicCards(d: PublicDeck): List<PublicCard> {
         if (d.cards.isNotEmpty() || !repo.api.configured()) return d.cards
         return runCatching { Json0.decodeFromJsonElement<List<PublicCard>>(repo.api.request("GET", "/public-decks/${d.id}/cards", auth = false)) }.getOrDefault(emptyList())

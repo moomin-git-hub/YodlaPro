@@ -1,0 +1,11 @@
+# Render's free web service sleeps after 15 minutes without traffic; a ping every 10 minutes keeps the first request fast.
+# Set the repository variable APP_URL if the app lives somewhere else.
+name: Keep server awake
+on:
+  schedule: [{ cron: '*/10 * * * *' }]
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - run: curl -fsS --max-time 60 "${{ vars.APP_URL || 'https://yodla.onrender.com' }}/api/health" || curl -fsS --max-time 90 "${{ vars.APP_URL || 'https://yodla.onrender.com' }}/api/health"

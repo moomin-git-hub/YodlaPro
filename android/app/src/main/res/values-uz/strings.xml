@@ -456,4 +456,11 @@
     <string name="addAnyway">Baribir qo‘shish</string>
     <string name="aiLimitErr">Bugungi AI limiti tugadi. Ertaga yangilanadi.</string>
     <string name="storageLimitErr">Rasmlar uchun joy to‘ldi.</string>
+    <string name="emailNotVerified">Avval emailingizni tasdiqlang (Profil → Emailni tasdiqlash).</string>
+    <string name="verifyEmailText">AI va ulashish uchun %1$s emailini tasdiqlang.</string>
+    <string name="verifyResend">Havola yuborish</string>
+    <string name="verifySent">Havola yuborildi — pochtangizni tekshiring</string>
+    <string name="reportDeck">Shikoyat</string>
+    <string name="reportDeckAsk">Bu deck spam, haqoratli yoki mualliflik huquqini buzadimi?</string>
+    <string name="reportDeckDone">Rahmat, ko‘rib chiqamiz</string>
 </resources>

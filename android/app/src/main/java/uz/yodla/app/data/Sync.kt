@@ -92,7 +92,7 @@ class SyncManager(private val repo: Repo) {
 class AuthManager(private val repo: Repo, private val sync: SyncManager) {
     private fun user(o: JsonObject, mode: String = "cloud") = AuthUser(
         o["id"]!!.jsonPrimitive.content, o["email"]?.jsonPrimitive?.content.orEmpty(), o["name"]?.jsonPrimitive?.content.orEmpty(),
-        o["createdAt"]?.jsonPrimitive?.longOrNull ?: 0, mode)
+        o["createdAt"]?.jsonPrimitive?.longOrNull ?: 0, mode, o["emailVerified"]?.jsonPrimitive?.booleanOrNull ?: true)
 
     private suspend fun startSession(res: JsonElement) {
         val o = res.jsonObject
