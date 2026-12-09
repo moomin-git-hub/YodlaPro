@@ -7,6 +7,8 @@ import uz.yodla.app.data.*
 
 /** The Kotlin scheduler must produce exactly what the web (TypeScript) scheduler produces. */
 class SrsVectorTest {
+    // the vectors were generated in Asia/Tashkent; day boundaries (learn-ahead, "tomorrow") depend on the zone
+    init { java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Asia/Tashkent")) }
     private val root = Json.parseToJsonElement(javaClass.classLoader!!.getResource("srs_vectors.json")!!.readText()).jsonObject
 
     @Test fun matchesTypeScript() {
