@@ -28,6 +28,8 @@
 @keyframes slideUp { from { transform: translateY(100%) } to { transform: none } }
 
 html, body, #root { height: 100%; }
+/* Safety net: one too-wide control must never shift the whole app sideways on phones. clip (not hidden) keeps position: sticky working. */
+html, body { overflow-x: clip; }
 body {
   @apply bg-ink-50 text-ink-900 antialiased dark:bg-ink-950 dark:text-ink-100;
   -webkit-tap-highlight-color: transparent;

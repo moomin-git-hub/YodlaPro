@@ -78,11 +78,11 @@ export function Profile() {
       </Link>
 
       <Group title={t('appearance')}>
-        <Row icon={<Moon size={18} />} label={t('theme')}>
-          <div className="w-52"><Segmented<Theme> value={s.theme} onChange={(v) => updateSettings({ theme: v })} options={[{ value: 'light', label: t('light') }, { value: 'dark', label: t('dark') }, { value: 'system', label: t('system') }]} /></div>
+        <Row wide icon={<Moon size={18} />} label={t('theme')}>
+          <div className="w-full sm:w-64"><Segmented<Theme> value={s.theme} onChange={(v) => updateSettings({ theme: v })} options={[{ value: 'light', label: t('light') }, { value: 'dark', label: t('dark') }, { value: 'system', label: t('system') }]} /></div>
         </Row>
         <Row icon={<Globe size={18} />} label={t('language')}>
-          <select className="input w-40 py-2" value={s.lang} onChange={(e) => updateSettings({ lang: e.target.value as typeof s.lang })} aria-label={t('language')}>
+          <select className="input w-40 min-w-0 max-w-[55%] py-2" value={s.lang} onChange={(e) => updateSettings({ lang: e.target.value as typeof s.lang })} aria-label={t('language')}>
             {LANGS.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
           </select>
         </Row>
@@ -91,8 +91,8 @@ export function Profile() {
       <Group title={t('learningGoals')}>
         <Row icon={<Target size={18} />} label={t('dailyGoal')}><Stepper value={s.dailyGoal} min={5} max={500} step={5} onChange={(v) => updateSettings({ dailyGoal: v })} /></Row>
         <Row icon={<Target size={18} />} label={t('newWordsPerDay')}><Stepper value={s.newPerDay} min={0} max={500} step={5} onChange={(v) => updateSettings({ newPerDay: v })} /></Row>
-        <Row icon={<Brain size={18} />} label={t('learningAlgorithm')}>
-          <select className="input h-10 w-auto py-0 text-sm" value={s.defaultAlgorithm ?? 'fsrs'} onChange={(e) => { const a = e.target.value as 'fsrs'; updateSettings({ defaultAlgorithm: a }); getData().decks.forEach((dk) => dk.algorithm !== a && saveDeck({ ...dk, algorithm: a })); }}>
+        <Row wide icon={<Brain size={18} />} label={t('learningAlgorithm')}>
+          <select className="input h-11 w-full min-w-0 truncate py-0 text-sm sm:h-10 sm:w-auto sm:max-w-[55%]" value={s.defaultAlgorithm ?? 'fsrs'} onChange={(e) => { const a = e.target.value as 'fsrs'; updateSettings({ defaultAlgorithm: a }); getData().decks.forEach((dk) => dk.algorithm !== a && saveDeck({ ...dk, algorithm: a })); }}>
             {ALGORITHMS.map((a) => <option key={a} value={a}>{t(a === 'fsrs' ? 'algoFsrs' : a === 'fast' ? 'algoFast' : 'algoSm2')}</option>)}
           </select>
         </Row>
@@ -141,8 +141,9 @@ export function Profile() {
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return <section><h2 className="mb-2 px-1 text-xs font-extrabold uppercase tracking-wider opacity-45">{title}</h2><div className="card-surface divide-y divide-ink-900/5 rounded-[26px] px-4 dark:divide-white/5">{children}</div></section>;
 }
-function Row({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
-  return <div className="flex min-h-[56px] items-center gap-3 py-2"><span className="opacity-60">{icon}</span><span className="flex-1 text-sm font-semibold">{label}</span>{children}</div>;
+// `wide` rows drop their control onto its own full-width line on phones (long RU/UZ labels).
+function Row({ icon, label, children, wide }: { icon: ReactNode; label: string; children: ReactNode; wide?: boolean }) {
+  return <div className={`flex min-h-[56px] items-center gap-3 py-2 ${wide ? 'flex-wrap sm:flex-nowrap' : ''}`}><span className="shrink-0 opacity-60">{icon}</span><span className="min-w-0 flex-1 text-sm font-semibold leading-tight">{label}</span>{children}</div>;
 }
 function ActionRow({ icon, label, onClick, danger }: { icon: ReactNode; label: string; onClick: () => void; danger?: boolean }) {
   return <button onClick={onClick} className={`flex min-h-[56px] w-full items-center gap-3 text-left text-sm font-semibold ${danger ? 'text-rose-500' : ''}`}><span className={danger ? '' : 'opacity-60'}>{icon}</span><span className="flex-1">{label}</span><ChevronRight size={18} className="opacity-30" /></button>;
